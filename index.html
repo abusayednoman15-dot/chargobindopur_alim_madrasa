@@ -1,0 +1,2348 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>চর গবিন্দপুর সিনিয়র আলিম মাদ্রাসা — ম্যানেজমেন্ট সফটওয়্যার</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Hind Siliguri', sans-serif; }
+    .font-arabic { font-family: 'Amiri', serif; }
+
+    @keyframes slideFade {
+      0% { opacity: 0.35; transform: translateX(14px); }
+      100% { opacity: 1; transform: translateX(0); }
+    }
+    .slider-animate { animation: slideFade 0.55s ease-out; }
+
+    @page {
+      size: A4 portrait;
+      margin: 8mm;
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
+      #printModal {
+        position: static !important;
+        background: #fff !important;
+        padding: 0 !important;
+        overflow: visible !important;
+      }
+      #printModal > div {
+        box-shadow: none !important;
+        max-width: 100% !important;
+        max-height: none !important;
+        border-radius: 0 !important;
+      }
+      #printModal > div > div:nth-child(2) {
+        padding: 0 !important;
+        background: #fff !important;
+        overflow: visible !important;
+      }
+      #printArea {
+        box-shadow: none !important;
+        padding: 4mm !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+        min-height: auto !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800">
+
+  <!-- Reusable SVG Logo Helper Markup -->
+  <template id="madrasaLogoTemplate">
+    <svg viewBox="0 0 80 80" class="w-full h-full">
+      <circle cx="40" cy="40" r="37" fill="#064e3b" stroke="#fbbf24" stroke-width="3" />
+      <circle cx="40" cy="40" r="31" fill="none" stroke="#34d399" stroke-width="1.2" stroke-dasharray="3 2" />
+      <path d="M22 46 Q40 20 58 46 Z" fill="#10b981" stroke="#fbbf24" stroke-width="1.5" />
+      <circle cx="40" cy="21" r="3" fill="#fbbf24" />
+      <rect x="24" y="46" width="32" height="12" rx="2" fill="#065f46" stroke="#a7f3d0" stroke-width="1" />
+      <text x="40" y="55" text-anchor="middle" fill="#fde68a" font-size="9" font-weight="bold" font-family="Amiri, serif">عالية</text>
+    </svg>
+  </template>
+
+  <!-- ==================== LOGIN SCREEN ==================== -->
+  <div id="loginScreen" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-emerald-950 via-emerald-900 to-slate-900 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-7 space-y-5 border-t-4 border-emerald-600">
+      <div class="text-center space-y-1">
+        <div id="loginLogoBox" class="w-20 h-20 mx-auto drop-shadow"></div>
+        <h1 class="text-xl font-bold text-emerald-950 pt-2">চর গবিন্দপুর সিনিয়র আলিম মাদ্রাসা</h1>
+        <p class="font-arabic text-base text-emerald-800">مَدرَسَةُ جَرْ غُوبِنْدَبُور الْعَالِيَة</p>
+        <p class="text-xs text-slate-600">মঠের বাজার, মাদারীপুর সদর, মাদারীপুর</p>
+        <p class="text-[11px] text-emerald-700 font-semibold">প্রিন্সিপাল: +8801715110513 | হটলাইন: 01710298958</p>
+      </div>
+
+      <div id="loginError" class="hidden bg-rose-50 border border-rose-300 text-rose-700 text-xs p-3 rounded-lg font-semibold"></div>
+
+      <form id="loginForm" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">লগইন রোল নির্বাচন করুন</label>
+          <select id="loginRoleSelect" onchange="suggestLoginId()" class="w-full px-3 py-2 border rounded-lg text-sm bg-slate-50 font-semibold">
+            <option value="admin">অ্যাডমিন প্যানেল (Admin - পূর্ণ নিয়ন্ত্রণ)</option>
+            <option value="operator">অপারেটর / স্টাফ প্যানেল (শুধুমাত্র এন্ট্রি)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">ইউজার আইডি</label>
+          <input type="text" id="loginUserId" value="01710298958" required class="w-full px-3 py-2 border rounded-lg text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">পাসওয়ার্ড</label>
+          <input type="password" id="loginPassword" value="Noman12345@" required class="w-full px-3 py-2 border rounded-lg text-sm" />
+        </div>
+
+        <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white py-2.5 rounded-lg text-sm font-bold shadow transition">
+          <i class="fa-solid fa-right-to-bracket mr-1"></i> প্যানেলে প্রবেশ করুন
+        </button>
+      </form>
+
+      <div class="text-[11px] text-slate-500 bg-slate-50 p-3 rounded-lg border space-y-1">
+        <p><b>অ্যাডমিন:</b> আইডি <code>01710298958</code> | পাসওয়ার্ড <code>Noman12345@</code></p>
+        <p><b>অপারেটর (শুধু এন্ট্রি):</b> আইডি/পাসওয়ার্ড <code>Madrasa12345@</code></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APP SHELL ==================== -->
+  <div id="appShell" class="hidden min-h-screen flex flex-col lg:flex-row">
+    <!-- Sidebar -->
+    <aside class="w-full lg:w-64 bg-emerald-950 text-white flex flex-col justify-between no-print shrink-0">
+      <div>
+        <div class="p-4 border-b border-emerald-800/70 flex items-center gap-3">
+          <div id="sidebarLogoBox" class="w-12 h-12 shrink-0"></div>
+          <div class="min-w-0">
+            <h2 class="font-bold text-sm leading-snug text-amber-300">চর গবিন্দপুর সিনিয়র আলিম মাদ্রাসা</h2>
+            <p class="font-arabic text-xs text-emerald-200 truncate">مَدرَسَةُ جَرْ غُوبِنْدَبُور الْعَالِيَة</p>
+            <p class="text-[10px] text-emerald-300 mt-0.5" id="currentRoleLabel"></p>
+          </div>
+        </div>
+
+        <nav class="p-2.5 space-y-1 text-sm">
+          <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg bg-emerald-700 text-white font-semibold text-left">
+            <i class="fa-solid fa-gauge-high w-4"></i> ড্যাশবোর্ড
+          </button>
+          <button onclick="switchTab('students')" data-tab="students" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-emerald-100 hover:bg-emerald-900 text-left">
+            <i class="fa-solid fa-user-graduate w-4"></i> স্টুডেন্ট, ভর্তি ও প্রত্যয়ন
+          </button>
+          <button onclick="switchTab('fees')" data-tab="fees" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-emerald-100 hover:bg-emerald-900 text-left">
+            <i class="fa-solid fa-hand-holding-dollar w-4"></i> ফি আদায় ও রসিদ
+          </button>
+          <button onclick="switchTab('staff')" data-tab="staff" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-emerald-100 hover:bg-emerald-900 text-left">
+            <i class="fa-solid fa-chalkboard-user w-4"></i> স্টাফ, ক্লাস ও বেতন
+          </button>
+          <button onclick="switchTab('results')" data-tab="results" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-emerald-100 hover:bg-emerald-900 text-left">
+            <i class="fa-solid fa-award w-4"></i> রেজাল্ট ও A4 মার্কশিট
+          </button>
+          <button onclick="switchTab('accounts')" data-tab="accounts" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-emerald-100 hover:bg-emerald-900 text-left">
+            <i class="fa-solid fa-scale-balanced w-4"></i> আয়-ব্যয় হিসাব
+          </button>
+        </nav>
+      </div>
+
+      <div class="p-3 border-t border-emerald-800/70 space-y-2 text-xs">
+        <button onclick="openApiModal()" class="w-full bg-emerald-800 hover:bg-emerald-700 text-white py-2 px-3 rounded-lg font-semibold flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-database"></i> Google Sheets সংযোগ
+        </button>
+        <button onclick="syncFromGoogleSheets()" class="w-full bg-sky-700 hover:bg-sky-600 text-white py-2 px-3 rounded-lg font-semibold flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-rotate"></i> ডাটা সিঙ্ক করুন
+        </button>
+        <button onclick="logout()" class="w-full bg-rose-700 hover:bg-rose-600 text-white py-2 px-3 rounded-lg font-semibold flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-right-from-bracket"></i> লগআউট
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col min-w-0">
+      <!-- Top Bar -->
+      <header class="bg-white border-b px-5 py-3 flex flex-wrap items-center justify-between gap-2 no-print">
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span id="syncIndicator" class="text-xs font-bold text-emerald-800">লোকাল + Google Sheets প্রস্তুত</span>
+          <span class="text-xs text-slate-400">|</span>
+          <span class="text-xs text-slate-600">abusayed.noman15@gmail.com</span>
+        </div>
+        <div id="liveClock" class="text-xs font-semibold text-slate-700 bg-slate-100 px-3 py-1 rounded-full"></div>
+      </header>
+
+      <!-- Page-Related Animated Slider -->
+      <div class="px-5 pt-4 no-print">
+        <div id="sliderCard" class="slider-animate bg-gradient-to-r from-emerald-900 via-emerald-800 to-teal-900 text-white rounded-xl p-4 shadow flex items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span id="sliderBadge" class="inline-block bg-amber-400 text-emerald-950 text-[11px] font-bold px-2.5 py-0.5 rounded-full">ড্যাশবোর্ড ওভারভিউ</span>
+              <span class="font-arabic text-xs text-amber-200">مَدرَسَةُ جَرْ غُوبِنْدَبُور الْعَالِيَة</span>
+            </div>
+            <h2 id="sliderTitle" class="text-base sm:text-lg font-bold">স্বাগতম! চর গবিন্দপুর সিনিয়র আলিম মাদ্রাসা ডিজিটাল পোর্টাল</h2>
+            <p id="sliderSubtitle" class="text-xs text-emerald-100">সকল তথ্য রিয়েল-টাইমে Google Sheets ক্লাউড ডাটাবেজে সংরক্ষিত হচ্ছে। হটলাইন: 01710298958</p>
+          </div>
+          <div id="sliderIcon" class="w-12 h-12 rounded-xl bg-white/15 flex items-center justify-center text-2xl text-amber-300 shrink-0">
+            <i class="fa-solid fa-mosque"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab Sections Container -->
+      <div class="p-5 flex-1 space-y-6">
+
+        <!-- ==================== TAB 1: DASHBOARD ==================== -->
+        <section id="tab-dashboard" class="tab-section space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-lg font-bold text-emerald-950">সার্বিক ড্যাশবোর্ড</h3>
+            <button onclick="printDashboardReport()" class="bg-slate-800 hover:bg-slate-900 text-white px-3.5 py-1.5 rounded-lg text-xs font-bold">
+              <i class="fa-solid fa-print mr-1"></i> ড্যাশবোর্ড রিপোর্ট প্রিন্ট
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+              <p class="text-xs text-slate-500 font-semibold">মোট ছাত্র-ছাত্রী</p>
+              <p id="kpiStudents" class="text-2xl font-bold text-emerald-900 mt-1">0 জন</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+              <p class="text-xs text-slate-500 font-semibold">মোট শিক্ষক ও স্টাফ</p>
+              <p id="kpiStaff" class="text-2xl font-bold text-sky-900 mt-1">0 জন</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+              <p class="text-xs text-slate-500 font-semibold">সর্বমোট আয়</p>
+              <p id="kpiIncome" class="text-2xl font-bold text-emerald-700 mt-1">৳ 0</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+              <p class="text-xs text-slate-500 font-semibold">সর্বমোট ব্যয়</p>
+              <p id="kpiExpense" class="text-2xl font-bold text-rose-700 mt-1">৳ 0</p>
+              <p id="kpiBalance" class="text-xs font-bold text-emerald-800 mt-1">নিট স্থিতি: ৳ 0</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+              <h4 class="font-bold text-sm text-slate-800 mb-3">শ্রেণিভিত্তিক ছাত্র-ছাত্রী সংখ্যা</h4>
+              <div class="h-64"><canvas id="classChart"></canvas></div>
+            </div>
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+              <h4 class="font-bold text-sm text-slate-800 mb-3">আয় ও ব্যয়ের তুলনামূলক চার্ট</h4>
+              <div class="h-64"><canvas id="financeChart"></canvas></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 2: STUDENTS & CERTIFICATE / TC ==================== -->
+        <section id="tab-students" class="tab-section hidden space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Admission Form -->
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+              <h3 id="studentFormTitle" class="font-bold text-lg text-emerald-900 border-b pb-3 mb-4">নতুন ছাত্র-ছাত্রী ভর্তি ফরম</h3>
+              <form id="studentForm" class="space-y-3">
+                <input type="hidden" id="editStudentId" value="" />
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">শ্রেণি *</label>
+                    <select id="stuClass" class="w-full px-3 py-2 border rounded-lg text-sm bg-slate-50">
+                      <option value="৬ষ্ঠ শ্রেণি">৬ষ্ঠ শ্রেণি</option>
+                      <option value="৭ম শ্রেণি">৭ম শ্রেণি</option>
+                      <option value="৮ম শ্রেণি">৮ম শ্রেণি</option>
+                      <option value="৯ম শ্রেণি (দাখিল)">৯ম শ্রেণি (দাখিল)</option>
+                      <option value="১০ম শ্রেণি (দাখিল)">১০ম শ্রেণি (দাখিল)</option>
+                      <option value="আলিম ১ম বর্ষ">আলিম ১ম বর্ষ</option>
+                      <option value="আলিম ২য় বর্ষ">আলিম ২য় বর্ষ</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">রোল নং *</label>
+                    <input type="number" id="stuRoll" required class="w-full px-3 py-2 border rounded-lg text-sm" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">জন্ম তারিখ *</label>
+                    <input type="date" id="stuDob" required class="w-full px-3 py-2 border rounded-lg text-sm" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">ভর্তির তারিখ *</label>
+                    <input type="date" id="stuDate" required class="w-full px-3 py-2 border rounded-lg text-sm" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">শাখা / বিভাগ</label>
+                    <input type="text" id="stuSection" value="সাধারণ" class="w-full px-3 py-2 border rounded-lg text-sm" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">শিক্ষার্থীর নাম *</label>
+                    <input type="text" id="stuName" required class="w-full px-3 py-2 border rounded-lg text-sm" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">পিতার নাম *</label>
+                    <input type="text" id="stuFather" required class="w-full px-3 py-2 border rounded-lg text-sm" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">মাতার নাম</label>
+                    <input type="text" id="stuMother" class="w-full px-3 py-2 border rounded-lg text-sm" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">অভিভাবকের মোবাইল *</label>
+                    <input type="text" id="stuMobile" required class="w-full px-3 py-2 border rounded-lg text-sm" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">ঠিকানা</label>
+                    <input type="text" id="stuAddress" class="w-full px-3 py-2 border rounded-lg text-sm" />
+                  </div>
+                </div>
+                <div class="flex gap-2 pt-2">
+                  <button type="submit" class="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white py-2.5 rounded-lg text-sm font-bold">ভর্তি সংরক্ষণ করুন</button>
+                  <button type="button" onclick="resetStudentForm()" class="px-3 py-2.5 bg-slate-200 rounded-lg text-sm font-semibold">রিসেট</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Student List + Certificate / TC Quick Box -->
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 lg:col-span-2 space-y-5">
+              <div>
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3 mb-4">
+                  <h3 class="font-bold text-lg text-slate-800">ভর্তিকৃত শিক্ষার্থী তালিকা</h3>
+                  <div class="flex flex-wrap gap-2">
+                    <select id="filterStudentClass" onchange="renderStudentsTable()" class="px-2.5 py-1.5 border rounded-lg text-xs font-semibold">
+                      <option value="ALL">সকল শ্রেণি</option>
+                      <option value="৬ষ্ঠ শ্রেণি">৬ষ্ঠ শ্রেণি</option>
+                      <option value="৭ম শ্রেণি">৭ম শ্রেণি</option>
+                      <option value="৮ম শ্রেণি">৮ম শ্রেণি</option>
+                      <option value="৯ম শ্রেণি (দাখিল)">৯ম শ্রেণি (দাখিল)</option>
+                      <option value="১০ম শ্রেণি (দাখিল)">১০ম শ্রেণি (দাখিল)</option>
+                      <option value="আলিম ১ম বর্ষ">আলিম ১ম বর্ষ</option>
+                      <option value="আলিম ২য় বর্ষ">আলিম ২য় বর্ষ</option>
+                    </select>
+                    <input type="text" id="searchStudentInput" onkeyup="renderStudentsTable()" placeholder="নাম বা রোল খুঁজুন..." class="px-2.5 py-1.5 border rounded-lg text-xs" />
+                    <button onclick="printStudentList()" class="bg-slate-800 text-white px-3 py-1.5 rounded-lg text-xs font-semibold"><i class="fa-solid fa-print"></i> প্রিন্ট</button>
+                  </div>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-sm text-left border-collapse">
+                    <thead class="bg-emerald-900 text-white text-xs">
+                      <tr>
+                        <th class="p-2.5">আইডি</th>
+                        <th class="p-2.5">শ্রেণি ও রোল</th>
+                        <th class="p-2.5">শিক্ষার্থী ও জন্মতারিখ</th>
+                        <th class="p-2.5">মোবাইল</th>
+                        <th class="p-2.5 text-center">প্রত্যয়ন / অ্যাকশন</th>
+                      </tr>
+                    </thead>
+                    <tbody id="studentsTableBody" class="divide-y divide-slate-200"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Certificate / TC Generator Panel -->
+              <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 space-y-3">
+                <h4 class="font-bold text-sm text-emerald-950 flex items-center gap-2">
+                  <i class="fa-solid fa-certificate text-emerald-700"></i> প্রত্যয়ন পত্র ও ছাড়পত্র (TC) তৈরি করুন
+                </h4>
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                  <select id="certType" class="px-2.5 py-2 border rounded-lg text-xs bg-white font-semibold">
+                    <option value="প্রত্যয়ন পত্র (Testimonial)">প্রত্যয়ন পত্র</option>
+                    <option value="স্থানান্তর / ছাড়পত্র (Transfer Certificate - TC)">ছাড়পত্র / TC</option>
+                    <option value="চারিত্রিক সনদপত্র (Character Certificate)">চারিত্রিক সনদপত্র</option>
+                  </select>
+                  <select id="certClass" onchange="autoFillCertStudent()" class="px-2.5 py-2 border rounded-lg text-xs bg-white">
+                    <option value="৬ষ্ঠ শ্রেণি">৬ষ্ঠ শ্রেণি</option>
+                    <option value="৭ম শ্রেণি">৭ম শ্রেণি</option>
+                    <option value="৮ম শ্রেণি">৮ম শ্রেণি</option>
+                    <option value="৯ম শ্রেণি (দাখিল)">৯ম শ্রেণি (দাখিল)</option>
+                    <option value="১০ম শ্রেণি (দাখিল)">১০ম শ্রেণি (দাখিল)</option>
+                    <option value="আলিম ১ম বর্ষ">আলিম ১ম বর্ষ</option>
+                    <option value="আলিম ২য় বর্ষ">আলিম ২য় বর্ষ</option>
+                  </select>
+                  <input type="number" id="certRoll" onkeyup="autoFillCertStudent()" onchange="autoFillCertStudent()" placeholder="রোল নং" class="px-2.5 py-2 border rounded-lg text-xs bg-white" />
+                  <input type="text" id="certReason" placeholder="কারণ (যেমন: ভালো চরিত্র / বদলি)" class="px-2.5 py-2 border rounded-lg text-xs bg-white" />
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <span id="certMatchedInfo" class="text-xs font-semibold text-emerald-800">শিক্ষার্থী নির্বাচন করুন বা রোল লিখুন</span>
+                  <button type="button" onclick="generateStudentCertificate()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2 rounded-lg text-xs font-bold">
+                    <i class="fa-solid fa-file-contract mr-1"></i> প্রত্যয়ন / TC প্রিন্ট ও PDF করুন
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 3: STUDENT FEES & INVOICE ==================== -->
+        <section id="tab-fees" class="tab-section hidden space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+              <h3 class="font-bold text-lg text-emerald-900 border-b pb-3 mb-4">
+                <i class="fa-solid fa-hand-holding-dollar text-emerald-600 mr-2"></i>ছাত্র-ছাত্রীদের ফি আদায় ফরম
+              </h3>
+              <form id="feeForm" class="space-y-3">
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">শ্রেণি নির্বাচন *</label>
+                    <select id="feeClass" onchange="autoFillFeeStudent()" required class="w-full px-3 py-2 border rounded-lg text-sm bg-slate-50">
+                      <option value="৬ষ্ঠ শ্রেণি">৬ষ্ঠ শ্রেণি</option>
+                      <option value="৭ম শ্রেণি">৭ম শ্রেণি</option>
+                      <option value="৮ম শ্রেণি">৮ম শ্রেণি</option>
+                      <option value="৯ম শ্রেণি (দাখিল)">৯ম শ্রেণি (দাখিল)</option>
+                      <option value="১০ম শ্রেণি (দাখিল)">১০ম শ্রেণি (দাখিল)</option>
+                      <option value="আলিম ১ম বর্ষ">আলিম ১ম বর্ষ</option>
+                      <option value="আলিম ২য় বর্ষ">আলিম ২য় বর্ষ</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">রোল নং *</label>
+                    <input type="number" id="feeRoll" onkeyup="autoFillFeeStudent()" onchange="autoFillFeeStudent()" required placeholder="রোল লিখুন" class="w-full px-3 py-2 border rounded-lg text-sm" />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">শিক্ষার্থীর নাম (অটোমেটিক / ম্যানুয়াল) *</label>
+                  <input type="text" id="feeStudentName" required placeholder="রোল দিলে নাম অটো আসবে" class="w-full px-3 py-2 border rounded-lg text-sm bg-emerald-50/40 font-semibold" />
+                  <input type="hidden" id="feeStudentId" value="" />
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">ফি-এর ধরন *</label>
+                    <select id="feeType" required class="w-full px-3 py-2 border rounded-lg text-sm bg-slate-50">
+                      <option value="মাসিক বেতন">মাসিক বেতন</option>
+                      <option value="ভর্তি ফি">ভর্তি ফি</option>
+                      <option value="পরীক্ষার ফি">পরীক্ষার ফি</option>
+                      <option value="সেশন চার্জ">সেশন চার্জ</option>
+                      <option value="বিশেষ ফি / উন্নয়ন">বিশেষ ফি / উন্নয়ন</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">মাস / বিবরণ</label>
+                    <input type="text" id="feeMonth" placeholder="যেমন: ডিসেম্বর ২০২৬" class="w-full px-3 py-2 border rounded-lg text-sm" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">নির্ধারিত ফি (৳)</label>
+                    <input type="number" id="feeAmount" onkeyup="calcNetFee()" required value="500" class="w-full px-2.5 py-2 border rounded-lg text-sm" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">ছাড় (৳)</label>
+                    <input type="number" id="feeDiscount" onkeyup="calcNetFee()" value="0" class="w-full px-2.5 py-2 border rounded-lg text-sm" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">নিট জমা (৳)</label>
+                    <input type="number" id="feeNetPaid" readonly value="500" class="w-full px-2.5 py-2 border rounded-lg text-sm bg-emerald-100 font-bold text-emerald-900" />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">জমার তারিখ</label>
+                  <input type="date" id="feeDate" required class="w-full px-3 py-2 border rounded-lg text-sm" />
+                </div>
+
+                <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white py-2.5 rounded-lg text-sm font-bold shadow transition">
+                  <i class="fa-solid fa-receipt mr-1"></i> ফি জমা নিন ও রসিদ তৈরি করুন
+                </button>
+              </form>
+            </div>
+
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 lg:col-span-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3 mb-4">
+                <h3 class="font-bold text-lg text-slate-800"><i class="fa-solid fa-file-invoice text-emerald-700 mr-2"></i>আদায়কৃত ফি ও মানি রিসিট তালিকা</h3>
+                <button onclick="printFeeReport()" class="bg-slate-800 text-white px-3 py-1.5 rounded-lg text-xs font-semibold">
+                  <i class="fa-solid fa-print"></i> সকল ফি রিপোর্ট প্রিন্ট
+                </button>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left border-collapse">
+                  <thead class="bg-emerald-900 text-white text-xs">
+                    <tr>
+                      <th class="p-2.5">রসিদ নং</th>
+                      <th class="p-2.5">তারিখ</th>
+                      <th class="p-2.5">শিক্ষার্থী (শ্রেণি/রোল)</th>
+                      <th class="p-2.5">ফি-এর ধরন</th>
+                      <th class="p-2.5">নিট জমা</th>
+                      <th class="p-2.5 text-center">রসিদ / অ্যাকশন</th>
+                    </tr>
+                  </thead>
+                  <tbody id="feesTableBody" class="divide-y divide-slate-200"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 4: STAFF, CLASSES & PAYROLL ==================== -->
+        <section id="tab-staff" class="tab-section hidden space-y-6">
+          <div class="flex flex-wrap gap-2 bg-white p-3 rounded-xl shadow-sm border border-slate-200">
+            <button onclick="switchStaffSubTab('directory')" id="subBtn-directory" class="px-4 py-2 rounded-lg text-sm font-bold bg-emerald-700 text-white">১. শিক্ষক ও স্টাফ তালিকা</button>
+            <button onclick="switchStaffSubTab('classes')" id="subBtn-classes" class="px-4 py-2 rounded-lg text-sm font-bold bg-slate-100 text-slate-700">২. ক্লাস ও বিষয় বণ্টন (রুটিন)</button>
+            <button onclick="switchStaffSubTab('payroll')" id="subBtn-payroll" class="px-4 py-2 rounded-lg text-sm font-bold bg-slate-100 text-slate-700">৩. স্টাফ বেতন ও পে-রোল হিসাব</button>
+          </div>
+
+          <div id="staffSub-directory" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+              <h3 class="font-bold text-lg text-emerald-900 border-b pb-3 mb-4">শিক্ষক / স্টাফ নিবন্ধন ফরম</h3>
+              <form id="staffForm" class="space-y-3">
+                <input type="hidden" id="editStaffId" value="" />
+                <div>
+                  <label class="block text-xs font-semibold mb-1">শিক্ষক / স্টাফের নাম *</label>
+                  <input type="text" id="staffName" required class="w-full px-3 py-2 border rounded-lg text-sm" />
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">পদবি *</label>
+                    <select id="staffDesignation" class="w-full px-3 py-2 border rounded-lg text-sm bg-slate-50">
+                      <option value="অধ্যক্ষ (Principal)">অধ্যক্ষ (Principal)</option>
+                      <option value="উপাধ্যক্ষ">উপাধ্যক্ষ</option>
+                      <option value="সহকারী অধ্যাপক">সহকারী অধ্যাপক</option>
+                      <option value="প্রভাষক">প্রভাষক</option>
+                      <option value="সহকারী মৌলভী">সহকারী মৌলভী</option>
+                      <option value="সহকারী শিক্ষক">সহকারী শিক্ষক</option>
+                      <option value="অফিস সহকারী">অফিস সহকারী</option>
+                      <option value="নিরাপত্তা প্রহরী / এমএলএসএস">নিরাপত্তা প্রহরী / এমএলএসএস</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">শিক্ষাগত যোগ্যতা</label>
+                    <input type="text" id="staffQual" placeholder="কামিল / এম.এ / বি.এসসি" class="w-full px-3 py-2 border rounded-lg text-sm" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">মোবাইল নম্বর *</label>
+                    <input type="text" id="staffMobile" required class="w-full px-3 py-2 border rounded-lg text-sm" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">মূল বেতন (৳) *</label>
+                    <input type="number" id="staffBasicSalary" required value="15000" class="w-full px-3 py-2 border rounded-lg text-sm" />
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold mb-1">যোগদানের তারিখ</label>
+                  <input type="date" id="staffJoinDate" required class="w-full px-3 py-2 border rounded-lg text-sm" />
+                </div>
+                <div class="flex gap-2 pt-2">
+                  <button type="submit" class="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white py-2.5 rounded-lg text-sm font-bold">সংরক্ষণ করুন</button>
+                  <button type="button" onclick="resetStaffForm()" class="px-3 py-2.5 bg-slate-200 rounded-lg text-sm font-semibold">রিসেট</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 lg:col-span-2">
+              <div class="flex justify-between items-center border-b pb-3 mb-4">
+                <h3 class="font-bold text-lg">কর্মরত শিক্ষক ও স্টাফদের তালিকা</h3>
+                <button onclick="printStaffList()" class="bg-slate-800 text-white px-3 py-1.5 rounded-lg text-xs font-semibold"><i class="fa-solid fa-print"></i> প্রিন্ট</button>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left border-collapse">
+                  <thead class="bg-emerald-900 text-white text-xs">
+                    <tr>
+                      <th class="p-2.5">আইডি</th>
+                      <th class="p-2.5">নাম ও যোগ্যতা</th>
+                      <th class="p-2.5">পদবি</th>
+                      <th class="p-2.5">মোবাইল</th>
+                      <th class="p-2.5">মূল বেতন</th>
+                      <th class="p-2.5 text-center">অ্যাকশন</th>
+                    </tr>
+                  </thead>
+                  <tbody id="staffTableBody" class="divide-y divide-slate-200"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div id="staffSub-classes" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+              <h3 class="font-bold text-lg text-emerald-900 border-b pb-3 mb-4">শিক্ষকের ক্লাস ও বিষয় সংযুক্তি</h3>
+              <form id="classAssignForm" class="space-y-3">
+                <input type="hidden" id="editAssignId" value="" />
+                <div>
+                  <label class="block text-xs font-semibold mb-1">শিক্ষক নির্বাচন করুন *</label>
+                  <select id="assignStaffSelect" required class="w-full px-3 py-2 border rounded-lg text-sm bg-slate-50"></select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold mb-1">শ্রেণি *</label>
+                  <select id="assignClass" class="w-full px-3 py-2 border rounded-lg text-sm bg-slate-50">
+                    <option value="৬ষ্ঠ শ্রেণি">৬ষ্ঠ শ্রেণি</option>
+                    <option value="৭ম শ্রেণি">৭ম শ্রেণি</option>
+                    <option value="৮ম শ্রেণি">৮ম শ্রেণি</option>
+                    <option value="৯ম শ্রেণি (দাখিল)">৯ম শ্রেণি (দাখিল)</option>
+                    <option value="১০ম শ্রেণি (দাখিল)">১০ম শ্রেণি (দাখিল)</option>
+                    <option value="আলিম ১ম বর্ষ">আলিম ১ম বর্ষ</option>
+                    <option value="আলিম ২য় বর্ষ">আলিম ২য় বর্ষ</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold mb-1">নির্ধারিত বিষয় *</label>
+                  <input type="text" id="assignSubject" required placeholder="যেমন: কুরআন মাজিদ / আরবি ১ম পত্র" class="w-full px-3 py-2 border rounded-lg text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold mb-1">বার ও সময় (পিরিয়ড)</label>
+                  <input type="text" id="assignDayTime" placeholder="যেমন: রবি-বৃহঃ (১০:৩০ AM)" class="w-full px-3 py-2 border rounded-lg text-sm" />
+                </div>
+                <div class="flex gap-2 pt-2">
+                  <button type="submit" class="flex-1 bg-emerald-700 text-white py-2.5 rounded-lg text-sm font-bold">ক্লাস যুক্ত করুন</button>
+                  <button type="button" onclick="resetAssignForm()" class="px-3 py-2.5 bg-slate-200 rounded-lg text-sm font-semibold">রিসেট</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 lg:col-span-2">
+              <div class="flex justify-between items-center border-b pb-3 mb-4">
+                <h3 class="font-bold text-lg">শিক্ষকদের ক্লাস ও বিষয় তালিকা</h3>
+                <button onclick="printClassRoutine()" class="bg-slate-800 text-white px-3 py-1.5 rounded-lg text-xs font-semibold"><i class="fa-solid fa-print"></i> রুটিন প্রিন্ট</button>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left border-collapse">
+                  <thead class="bg-emerald-900 text-white text-xs">
+                    <tr>
+                      <th class="p-2.5">শিক্ষকের নাম</th>
+                      <th class="p-2.5">শ্রেণি</th>
+                      <th class="p-2.5">বিষয়</th>
+                      <th class="p-2.5">সময়সূচি</th>
+                      <th class="p-2.5 text-center">অ্যাকশন</th>
+                    </tr>
+                  </thead>
+                  <tbody id="classAssignTableBody" class="divide-y divide-slate-200"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div id="staffSub-payroll" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+              <h3 class="font-bold text-lg text-emerald-900 border-b pb-3 mb-4">স্টাফ বেতন প্রদান ফরম</h3>
+              <form id="payrollForm" class="space-y-3">
+                <div>
+                  <label class="block text-xs font-semibold mb-1">শিক্ষক / স্টাফ নির্বাচন *</label>
+                  <select id="payStaffSelect" onchange="autoFillStaffBasic()" required class="w-full px-3 py-2 border rounded-lg text-sm bg-slate-50"></select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">বেতনের মাস *</label>
+                    <input type="text" id="payMonth" required placeholder="যেমন: ডিসেম্বর ২০২৬" class="w-full px-3 py-2 border rounded-lg text-sm" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">প্রদানের তারিখ *</label>
+                    <input type="date" id="payDate" required class="w-full px-3 py-2 border rounded-lg text-sm" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">মূল বেতন (৳)</label>
+                    <input type="number" id="payBasic" onkeyup="calcNetSalary()" required value="0" class="w-full px-3 py-2 border rounded-lg text-sm" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">ভাতা / বোনাস (৳)</label>
+                    <input type="number" id="payAllowance" onkeyup="calcNetSalary()" value="0" class="w-full px-3 py-2 border rounded-lg text-sm" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">কর্তন / অগ্রিম (৳)</label>
+                    <input type="number" id="payDeduction" onkeyup="calcNetSalary()" value="0" class="w-full px-3 py-2 border rounded-lg text-sm" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">নিট প্রদেয় বেতন (৳)</label>
+                    <input type="number" id="payNet" readonly value="0" class="w-full px-3 py-2 border rounded-lg text-sm bg-emerald-100 font-bold text-emerald-900" />
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold mb-1">মন্তব্য</label>
+                  <input type="text" id="payNote" placeholder="ব্যাংক / নগদ প্রদান" class="w-full px-3 py-2 border rounded-lg text-sm" />
+                </div>
+                <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white py-2.5 rounded-lg text-sm font-bold">বেতন অনুমোদন ও সংরক্ষণ</button>
+              </form>
+            </div>
+
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 lg:col-span-2">
+              <div class="flex justify-between items-center border-b pb-3 mb-4">
+                <h3 class="font-bold text-lg">স্টাফ বেতন পরিশোধের বিবরণী</h3>
+                <button onclick="printPayrollReport()" class="bg-slate-800 text-white px-3 py-1.5 rounded-lg text-xs font-semibold"><i class="fa-solid fa-print"></i> বেতন শিট প্রিন্ট</button>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left border-collapse">
+                  <thead class="bg-emerald-900 text-white text-xs">
+                    <tr>
+                      <th class="p-2.5">তারিখ ও মাস</th>
+                      <th class="p-2.5">শিক্ষক/স্টাফ</th>
+                      <th class="p-2.5">মূল + ভাতা</th>
+                      <th class="p-2.5">কর্তন</th>
+                      <th class="p-2.5">নিট বেতন</th>
+                      <th class="p-2.5 text-center">পে-স্লিপ / অ্যাকশন</th>
+                    </tr>
+                  </thead>
+                  <tbody id="payrollTableBody" class="divide-y divide-slate-200"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 5: AUTOMATIC RESULT & A4 MARKSHEET ==================== -->
+        <section id="tab-results" class="tab-section hidden space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 lg:col-span-5">
+              <h3 class="font-bold text-lg text-emerald-900 border-b pb-3 mb-4">
+                <i class="fa-solid fa-file-pen text-emerald-600 mr-2"></i>অটোমেটিক রেজাল্ট ইনপুট ফরম
+              </h3>
+              <form id="resultForm" class="space-y-3">
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">পরীক্ষার নাম *</label>
+                    <select id="resExamName" class="w-full px-3 py-2 border rounded-lg text-sm bg-slate-50">
+                      <option value="বার্ষিক পরীক্ষা">বার্ষিক পরীক্ষা</option>
+                      <option value="অর্ধবার্ষিক পরীক্ষা">অর্ধবার্ষিক পরীক্ষা</option>
+                      <option value="নির্বাচনী (টেস্ট) পরীক্ষা">নির্বাচনী (টেস্ট) পরীক্ষা</option>
+                      <option value="মডেল টেস্ট পরীক্ষা">মডেল টেস্ট পরীক্ষা</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">শিক্ষাবর্ষ *</label>
+                    <input type="text" id="resYear" value="২০২৬" required class="w-full px-3 py-2 border rounded-lg text-sm" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">শ্রেণি *</label>
+                    <select id="resClass" onchange="autoFillResultStudent()" class="w-full px-3 py-2 border rounded-lg text-sm bg-slate-50">
+                      <option value="৬ষ্ঠ শ্রেণি">৬ষ্ঠ শ্রেণি</option>
+                      <option value="৭ম শ্রেণি">৭ম শ্রেণি</option>
+                      <option value="৮ম শ্রেণি">৮ম শ্রেণি</option>
+                      <option value="৯ম শ্রেণি (দাখিল)">৯ম শ্রেণি (দাখিল)</option>
+                      <option value="১০ম শ্রেণি (দাখিল)">১০ম শ্রেণি (দাখিল)</option>
+                      <option value="আলিম ১ম বর্ষ">আলিম ১ম বর্ষ</option>
+                      <option value="আলিম ২য় বর্ষ">আলিম ২য় বর্ষ</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">রোল নং *</label>
+                    <input type="number" id="resRoll" onkeyup="autoFillResultStudent()" onchange="autoFillResultStudent()" required placeholder="রোল লিখুন" class="w-full px-3 py-2 border rounded-lg text-sm" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 bg-emerald-50/70 p-2.5 rounded-lg border border-emerald-200">
+                  <div>
+                    <label class="block text-[11px] font-semibold text-emerald-900">শিক্ষার্থীর নাম (অটো)</label>
+                    <input type="text" id="resStudentName" required placeholder="শিক্ষার্থীর নাম" class="w-full px-2.5 py-1.5 border rounded text-sm bg-white font-bold" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-emerald-900">পিতার নাম (অটো)</label>
+                    <input type="text" id="resFatherName" required placeholder="পিতার নাম" class="w-full px-2.5 py-1.5 border rounded text-sm bg-white" />
+                  </div>
+                </div>
+
+                <div class="border rounded-lg overflow-hidden">
+                  <div class="bg-slate-100 px-3 py-2 flex justify-between items-center border-b">
+                    <span class="text-xs font-bold text-slate-700">বিষয়ভিত্তিক প্রাপ্ত নম্বর (১০০ এর মধ্যে)</span>
+                    <button type="button" onclick="addSubjectRow()" class="text-xs bg-emerald-700 text-white px-2 py-1 rounded font-semibold">+ বিষয় যোগ</button>
+                  </div>
+                  <div id="subjectInputsContainer" class="p-2.5 space-y-2 max-h-60 overflow-y-auto"></div>
+                </div>
+
+                <div class="bg-slate-900 text-white p-3 rounded-lg grid grid-cols-4 text-center gap-2 text-xs">
+                  <div>
+                    <p class="text-slate-400">মোট নম্বর</p>
+                    <p id="prevTotal" class="font-bold text-base text-amber-400">0</p>
+                  </div>
+                  <div>
+                    <p class="text-slate-400">গড় নম্বর</p>
+                    <p id="prevAvg" class="font-bold text-base text-emerald-400">0.00</p>
+                  </div>
+                  <div>
+                    <p class="text-slate-400">GPA / গ্রেড</p>
+                    <p id="prevGrade" class="font-bold text-base text-sky-400">0.00 (F)</p>
+                  </div>
+                  <div>
+                    <p class="text-slate-400">ফলাফল</p>
+                    <p id="prevStatus" class="font-bold text-base text-rose-400">অপেক্ষমান</p>
+                  </div>
+                </div>
+
+                <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white py-2.5 rounded-lg text-sm font-bold shadow">
+                  <i class="fa-solid fa-check-double mr-1"></i> রেজাল্ট সংরক্ষণ করুন
+                </button>
+              </form>
+            </div>
+
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 lg:col-span-7 flex flex-col">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3 mb-4">
+                <h3 class="font-bold text-lg text-slate-800"><i class="fa-solid fa-award text-amber-500 mr-2"></i>প্রকাশিত রেজাল্ট তালিকা ও A4 মার্কশিট</h3>
+                <div class="flex flex-wrap gap-2">
+                  <select id="filterResultClass" onchange="renderResultsTable()" class="px-2.5 py-1.5 border rounded-lg text-xs font-semibold">
+                    <option value="ALL">সকল শ্রেণি</option>
+                    <option value="৬ষ্ঠ শ্রেণি">৬ষ্ঠ শ্রেণি</option>
+                    <option value="৭ম শ্রেণি">৭ম শ্রেণি</option>
+                    <option value="৮ম শ্রেণি">৮ম শ্রেণি</option>
+                    <option value="৯ম শ্রেণি (দাখিল)">৯ম শ্রেণি (দাখিল)</option>
+                    <option value="১০ম শ্রেণি (দাখিল)">১০ম শ্রেণি (দাখিল)</option>
+                    <option value="আলিম ১ম বর্ষ">আলিম ১ম বর্ষ</option>
+                    <option value="আলিম ২য় বর্ষ">আলিম ২য় বর্ষ</option>
+                  </select>
+                  <input type="text" id="searchResultInput" onkeyup="renderResultsTable()" placeholder="নাম বা রোল খুঁজুন..." class="px-2.5 py-1.5 border rounded-lg text-xs" />
+                  <button onclick="printClassTabulationSheet()" class="bg-emerald-800 text-white px-3 py-1.5 rounded-lg text-xs font-semibold">
+                    <i class="fa-solid fa-table"></i> ক্লাস ট্যাবুলেশন শিট
+                  </button>
+                </div>
+              </div>
+
+              <div class="overflow-x-auto flex-1">
+                <table class="w-full text-sm text-left border-collapse">
+                  <thead class="bg-emerald-900 text-white text-xs">
+                    <tr>
+                      <th class="p-2.5">শ্রেণি ও রোল</th>
+                      <th class="p-2.5">শিক্ষার্থীর নাম</th>
+                      <th class="p-2.5">মোট ও গড়</th>
+                      <th class="p-2.5">GPA ও গ্রেড</th>
+                      <th class="p-2.5">অবস্থা</th>
+                      <th class="p-2.5 text-center">মার্কশিট / অ্যাকশন</th>
+                    </tr>
+                  </thead>
+                  <tbody id="resultsTableBody" class="divide-y divide-slate-200"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 6: INCOME & EXPENSE ACCOUNTS ==================== -->
+        <section id="tab-accounts" class="tab-section hidden space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+              <h3 class="font-bold text-lg text-emerald-900 border-b pb-3 mb-4">
+                <i class="fa-solid fa-calculator text-emerald-600 mr-2"></i><span id="accFormTitle">আয় / ব্যয় হিসাব এন্ট্রি</span>
+              </h3>
+              <form id="accountForm" class="space-y-3">
+                <input type="hidden" id="editTxId" value="" />
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">হিসাবের ধরন *</label>
+                    <select id="accType" class="w-full px-3 py-2 border rounded-lg text-sm font-bold bg-slate-50">
+                      <option value="আয়">আয় (Income)</option>
+                      <option value="ব্যয়">ব্যয় (Expense)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">তারিখ *</label>
+                    <input type="date" id="accDate" required class="w-full px-3 py-2 border rounded-lg text-sm" />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold mb-1">খাতের নাম *</label>
+                  <select id="accCategory" class="w-full px-3 py-2 border rounded-lg text-sm bg-slate-50">
+                    <option value="সরকারি অনুদান / এমপিও">সরকারি অনুদান / এমপিও</option>
+                    <option value="দান ও সাদাকাহ তহবিল">দান ও সাদাকাহ তহবিল</option>
+                    <option value="ভর্তি ও সেশন ফি">ভর্তি ও সেশন ফি</option>
+                    <option value="শিক্ষক ও স্টাফ বেতন">শিক্ষক ও স্টাফ বেতন</option>
+                    <option value="বিদ্যুৎ, ইন্টারনেট ও বিল">বিদ্যুৎ, ইন্টারনেট ও বিল</option>
+                    <option value="মাদ্রাসা সংস্কার ও আসবাবপত্র">মাদ্রাসা সংস্কার ও আসবাবপত্র</option>
+                    <option value="পরীক্ষা ও ছাপাখানা খরচ">পরীক্ষা ও ছাপাখানা খরচ</option>
+                    <option value="আপ্যায়ন ও বিবিধ খরচ">আপ্যায়ন ও বিবিধ খরচ</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold mb-1">বিস্তারিত বিবরণ *</label>
+                  <input type="text" id="accDesc" required placeholder="ভাউচার নং বা খরচের বিবরণ লিখুন" class="w-full px-3 py-2 border rounded-lg text-sm" />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold mb-1">টাকার পরিমাণ (৳) *</label>
+                  <input type="number" id="accAmount" required placeholder="0.00" class="w-full px-3 py-2 border rounded-lg text-sm font-bold" />
+                </div>
+
+                <div class="flex gap-2 pt-2">
+                  <button type="submit" class="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white py-2.5 rounded-lg text-sm font-bold">হিসাব সংরক্ষণ করুন</button>
+                  <button type="button" onclick="resetAccForm()" class="px-3 py-2.5 bg-slate-200 rounded-lg text-sm font-semibold">রিসেট</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 lg:col-span-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3 mb-4">
+                <h3 class="font-bold text-lg text-slate-800"><i class="fa-solid fa-book text-emerald-700 mr-2"></i>প্রতিষ্ঠানের আয়-ব্যয় লেজার খাতা</h3>
+                <div class="flex gap-2">
+                  <select id="filterAccType" onchange="renderAccountsTable()" class="px-2.5 py-1.5 border rounded-lg text-xs font-semibold">
+                    <option value="ALL">সকল লেনদেন</option>
+                    <option value="আয়">শুধুমাত্র আয়</option>
+                    <option value="ব্যয়">শুধুমাত্র ব্যয়</option>
+                  </select>
+                  <button onclick="printAccountReport()" class="bg-slate-800 text-white px-3 py-1.5 rounded-lg text-xs font-semibold">
+                    <i class="fa-solid fa-print"></i> আয়-ব্যয় রিপোর্ট প্রিন্ট
+                  </button>
+                </div>
+              </div>
+
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left border-collapse">
+                  <thead class="bg-emerald-900 text-white text-xs">
+                    <tr>
+                      <th class="p-2.5">তারিখ</th>
+                      <th class="p-2.5">ধরন</th>
+                      <th class="p-2.5">খাত ও বিবরণ</th>
+                      <th class="p-2.5 text-right">পরিমাণ (৳)</th>
+                      <th class="p-2.5 text-center">অ্যাকশন</th>
+                    </tr>
+                  </thead>
+                  <tbody id="accountsTableBody" class="divide-y divide-slate-200"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== PRINT / PDF PREVIEW MODAL ==================== -->
+  <div id="printModal" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col">
+      <div class="p-3.5 border-b flex flex-wrap items-center justify-between gap-2 bg-slate-100 rounded-t-xl no-print">
+        <h3 class="font-bold text-base text-slate-800"><i class="fa-solid fa-file-pdf text-red-600 mr-2"></i>প্রিন্ট ও PDF প্রিভিউ (A4 অপটিমাইজড)</h3>
+        <div class="flex gap-2">
+          <button onclick="window.print()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-1.5 rounded-lg text-sm font-bold flex items-center gap-1.5">
+            <i class="fa-solid fa-print"></i> প্রিন্ট করুন
+          </button>
+          <button onclick="downloadAsPDF()" class="bg-blue-700 hover:bg-blue-800 text-white px-4 py-1.5 rounded-lg text-sm font-bold flex items-center gap-1.5">
+            <i class="fa-solid fa-download"></i> PDF ডাউনলোড
+          </button>
+          <button onclick="closePrintModal()" class="bg-slate-300 hover:bg-slate-400 text-slate-800 px-3 py-1.5 rounded-lg text-sm font-bold">
+            বন্ধ করুন
+          </button>
+        </div>
+      </div>
+      <div class="p-4 overflow-y-auto flex-1 bg-slate-200/60">
+        <div id="printArea" class="bg-white mx-auto shadow-md p-6 max-w-[210mm] text-slate-900"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GOOGLE SHEETS API & SCRIPT MODAL ==================== -->
+  <div id="apiModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-xl shadow-xl max-w-2xl w-full p-6 space-y-4 my-6">
+      <div class="flex items-center justify-between border-b pb-2">
+        <h3 class="font-bold text-lg text-emerald-900">
+          <i class="fa-brands fa-google-drive text-emerald-600 mr-2"></i>Google Sheets ডাটাবেজ সংযোগ ও Apps Script
+        </h3>
+        <button onclick="copyAppsScriptCode()" class="bg-amber-500 hover:bg-amber-600 text-emerald-950 px-3 py-1 rounded-lg text-xs font-bold">
+          <i class="fa-solid fa-copy mr-1"></i> Apps Script কপি করুন
+        </button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        ১) নতুন Google Sheet খুলে <b>Extensions > Apps Script</b>-এ নিচের স্ক্রিপ্টটি পেস্ট করে সেভ করুন।<br>
+        ২) <b>Deploy > New deployment > Web app</b> (Execute as: <b>Me</b>, Who has access: <b>Anyone</b>) করে পাওয়া URL নিচে দিন।
+      </p>
+      <div>
+        <label class="block text-xs font-bold mb-1">Google Apps Script Web App URL:</label>
+        <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/...../exec" class="w-full px-3 py-2 border rounded-lg text-sm" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold mb-1">Apps Script কোড (রেফারেন্স):</label>
+        <textarea id="appsScriptBox" rows="7" readonly class="w-full p-2.5 border rounded-lg text-[11px] font-mono bg-slate-900 text-emerald-300"></textarea>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="document.getElementById('apiModal').classList.add('hidden')" class="px-4 py-2 bg-slate-200 rounded-lg text-sm font-semibold">বাতিল</button>
+        <button onclick="saveGasUrl()" class="px-4 py-2 bg-emerald-700 text-white rounded-lg text-sm font-bold">সংরক্ষণ ও সিঙ্ক করুন</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
+  <script>
+    const MADRASA = {
+      name: "চর গবিন্দপুর সিনিয়র আলিম মাদ্রাসা",
+      arabicName: "مَدرَسَةُ جَرْ غُوبِنْدَبُور الْعَالِيَة",
+      address: "মঠের বাজার, মাদারীপুর সদর, মাদারীপুর",
+      email: "abusayed.noman15@gmail.com",
+      principalMobile: "+8801715110513",
+      hotline: "01710298958"
+    };
+
+    const APPS_SCRIPT_CODE = `const SHEETS = ["Students", "Fees", "Staff", "Staff_Classes", "Staff_Payroll", "Results", "Accounts"];
+
+function ensureSheets() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  SHEETS.forEach(name => {
+    if (!ss.getSheetByName(name)) ss.insertSheet(name);
+  });
+}
+
+function doGet(e) {
+  ensureSheets();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const data = {};
+  SHEETS.forEach(name => {
+    const sheet = ss.getSheetByName(name);
+    const values = sheet.getDataRange().getValues();
+    if (values.length <= 1) {
+      data[name] = [];
+    } else {
+      const headers = values[0];
+      data[name] = values.slice(1).map(row => {
+        const obj = {};
+        headers.forEach((h, i) => { obj[h] = row[i]; });
+        return obj;
+      });
+    }
+  });
+  return ContentService.createTextOutput(JSON.stringify({ status: "success", data }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  ensureSheets();
+  const payload = JSON.parse(e.postData.contents);
+  const { action, sheetName, rowData, idField, idValue, role } = payload;
+
+  if ((action === "update" || action === "delete") && role !== "admin") {
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "error",
+      message: "শুধুমাত্র অ্যাডমিন তথ্য সংশোধন বা ডিলিট করতে পারবেন।"
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(sheetName);
+  const headers = Object.keys(rowData || {});
+
+  if (action === "create") {
+    if (sheet.getLastRow() === 0 && headers.length > 0) sheet.appendRow(headers);
+    const existingHeaders = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+    const row = existingHeaders.map(h => rowData[h] !== undefined ? rowData[h] : "");
+    sheet.appendRow(row);
+  } else if (action === "update" || action === "delete") {
+    const dataRange = sheet.getDataRange().getValues();
+    if (dataRange.length > 1) {
+      const colIdx = dataRange[0].indexOf(idField);
+      if (colIdx > -1) {
+        for (let r = 1; r < dataRange.length; r++) {
+          if (String(dataRange[r][colIdx]) === String(idValue)) {
+            if (action === "delete") {
+              sheet.deleteRow(r + 1);
+            } else {
+              const updatedRow = dataRange[0].map(h => rowData[h] !== undefined ? rowData[h] : dataRange[r][dataRange[0].indexOf(h)]);
+              sheet.getRange(r + 1, 1, 1, updatedRow.length).setValues([updatedRow]);
+            }
+            break;
+          }
+        }
+      }
+    }
+  }
+  return ContentService.createTextOutput(JSON.stringify({ status: "success" }))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
+
+    // Inject SVG Logos
+    (function renderBrandLogos() {
+      const tpl = document.getElementById('madrasaLogoTemplate').innerHTML;
+      document.getElementById('loginLogoBox').innerHTML = tpl;
+      document.getElementById('sidebarLogoBox').innerHTML = tpl;
+      document.getElementById('appsScriptBox').value = APPS_SCRIPT_CODE;
+    })();
+
+    function copyAppsScriptCode() {
+      navigator.clipboard.writeText(APPS_SCRIPT_CODE).then(() => {
+        alert('Google Apps Script কোড কপি হয়েছে! এখন Apps Script এডিটরে পেস্ট করুন।');
+      });
+    }
+
+    let currentUserRole = null;
+    let GAS_URL = localStorage.getItem('cg_madrasa_gas_url') || '';
+
+    let DB = JSON.parse(localStorage.getItem('cg_madrasa_db')) || {
+      Students: [
+        { ID: 'STU-1001', AdmissionDate: '2026-01-10', DateOfBirth: '2014-05-12', Class: '৬ষ্ঠ শ্রেণি', Roll: 1, Section: 'সাধারণ', Name: 'মোঃ আব্দুল্লাহ আল মামুন', FatherName: 'মোঃ রফিকুল ইসলাম', MotherName: 'সালমা বেগম', Mobile: '01711000001', Address: 'মঠের বাজার, মাদারীপুর', Status: 'Active' },
+        { ID: 'STU-1002', AdmissionDate: '2026-01-12', DateOfBirth: '2011-08-20', Class: '৯ম শ্রেণি (দাখিল)', Roll: 5, Section: 'সাধারণ', Name: 'মোসাঃ ফাতেমা তুজ জোহরা', FatherName: 'মাওলানা আবুল কালাম', MotherName: 'আয়েশা সিদ্দিকা', Mobile: '01711000002', Address: 'চর গবিন্দপুর, মাদারীপুর', Status: 'Active' },
+        { ID: 'STU-1003', AdmissionDate: '2026-01-15', DateOfBirth: '2009-03-04', Class: 'আলিম ১ম বর্ষ', Roll: 12, Section: 'সাধারণ', Name: 'মোঃ তানভীর আহমেদ', FatherName: 'মোঃ জহিরুল হক', MotherName: 'রোকসানা পারভীন', Mobile: '01711000003', Address: 'বাহাদুরপুর, মাদারীপুর', Status: 'Active' }
+      ],
+      Fees: [
+        { ReceiptNo: 'INV-202601', Date: '2026-01-15', StudentID: 'STU-1001', StudentName: 'মোঃ আব্দুল্লাহ আল মামুন', Class: '৬ষ্ঠ শ্রেণি', Roll: 1, FeeType: 'ভর্তি ফি', Month: 'জানুয়ারি ২০২৬', Amount: 1200, Discount: 200, NetPaid: 1000, CollectedBy: 'Admin' }
+      ],
+      Staff: [
+        { StaffID: 'STF-101', Name: 'মাওলানা আবু সাঈদ নোমান', Designation: 'অধ্যক্ষ (Principal)', Qualification: 'কামিল (হাদিস), এম.এ', Mobile: '+8801715110513', JoiningDate: '2015-03-01', BasicSalary: 35000, Status: 'Active' },
+        { StaffID: 'STF-102', Name: 'মাওলানা মাহমুদুল হাসান', Designation: 'সহকারী মৌলভী', Qualification: 'কামিল (ফিকহ)', Mobile: '01712345678', JoiningDate: '2019-07-10', BasicSalary: 18000, Status: 'Active' }
+      ],
+      Staff_Classes: [
+        { AssignID: 'CLS-01', StaffID: 'STF-101', StaffName: 'মাওলানা আবু সাঈদ নোমান', Class: 'আলিম ১ম বর্ষ', Subject: 'আল-হাদিস ও উসূলুল হাদিস', DayTime: 'রবি-বুধ (১১:০০ AM)' },
+        { AssignID: 'CLS-02', StaffID: 'STF-102', StaffName: 'মাওলানা মাহমুদুল হাসান', Class: '৯ম শ্রেণি (দাখিল)', Subject: 'কুরআন মাজিদ ও তাজভিদ', DayTime: 'শনি-বৃহঃ (১০:১৫ AM)' }
+      ],
+      Staff_Payroll: [],
+      Results: [
+        {
+          ResultID: 'RES-01', ExamName: 'বার্ষিক পরীক্ষা', Year: '২০২৬', Class: '৬ষ্ঠ শ্রেণি', Roll: 1, StudentName: 'মোঃ আব্দুল্লাহ আল মামুন', FatherName: 'মোঃ রফিকুল ইসলাম',
+          SubjectsJSON: JSON.stringify([
+            { name: 'কুরআন মাজিদ ও তাজভিদ', mark: 92 },
+            { name: 'আকাইদ ও ফিকহ', mark: 88 },
+            { name: 'আরবি ১ম ও ২য় পত্র', mark: 85 },
+            { name: 'বাংলা', mark: 82 },
+            { name: 'ইংরেজি', mark: 78 },
+            { name: 'সাধারণ গণিত', mark: 90 }
+          ]),
+          TotalMarks: 515, Average: '85.83', GPA: '5.00', Grade: 'A+', Status: 'পাস (Passed)'
+        }
+      ],
+      Accounts: [
+        { TxID: 'TX-101', Date: '2026-01-15', Type: 'আয়', Category: 'ভর্তি ও সেশন ফি', Description: 'জানুয়ারি মাসের ভর্তি ফি আদায়', Amount: 15000, EnteredBy: 'Admin' },
+        { TxID: 'TX-102', Date: '2026-01-20', Type: 'ব্যয়', Category: 'বিদ্যুৎ, ইন্টারনেট ও বিল', Description: 'মাদ্রাসার মাসিক বিদ্যুৎ ও ওয়াইফাই বিল', Amount: 2500, EnteredBy: 'Admin' }
+      ]
+    };
+
+    function suggestLoginId() {
+      const role = document.getElementById('loginRoleSelect').value;
+      if (role === 'admin') {
+        document.getElementById('loginUserId').value = '01710298958';
+        document.getElementById('loginPassword').value = 'Noman12345@';
+      } else {
+        document.getElementById('loginUserId').value = 'Madrasa12345@';
+        document.getElementById('loginPassword').value = 'Madrasa12345@';
+      }
+    }
+
+    function saveLocalDB() {
+      localStorage.setItem('cg_madrasa_db', JSON.stringify(DB));
+      refreshAllUI();
+    }
+
+    async function pushToGoogleSheets(action, sheetName, rowData, idField = '', idValue = '') {
+      if (!GAS_URL) return;
+      try {
+        document.getElementById('syncIndicator').innerText = 'সিঙ্ক হচ্ছে...';
+        const res = await fetch(GAS_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action, sheetName, rowData, idField, idValue, role: currentUserRole })
+        });
+        const json = await res.json();
+        if (json.status === 'error') {
+          alert(json.message);
+        } else {
+          document.getElementById('syncIndicator').innerText = 'Google Sheets লাইভ';
+        }
+      } catch (err) {
+        console.error('Sync Error:', err);
+        document.getElementById('syncIndicator').innerText = 'অফলাইন সেভড';
+      }
+    }
+
+    async function syncFromGoogleSheets() {
+      if (!GAS_URL) {
+        alert('Google Sheets URL সেট করা নেই। বাম পাশের "Google Sheets সংযোগ" বাটনে ক্লিক করে URL দিন।');
+        return;
+      }
+      try {
+        document.getElementById('syncIndicator').innerText = 'লোড হচ্ছে...';
+        const res = await fetch(GAS_URL);
+        const json = await res.json();
+        if (json.status === 'success' && json.data) {
+          DB = json.data;
+          saveLocalDB();
+          document.getElementById('syncIndicator').innerText = 'Google Sheets সিঙ্কড';
+        }
+      } catch (err) {
+        alert('ডাটা লোড করতে সমস্যা হয়েছে। আপনার ইন্টারনেট এবং Web App URL চেক করুন।');
+      }
+    }
+
+    function openApiModal() {
+      document.getElementById('gasUrlInput').value = GAS_URL;
+      document.getElementById('apiModal').classList.remove('hidden');
+    }
+
+    function saveGasUrl() {
+      GAS_URL = document.getElementById('gasUrlInput').value.trim();
+      localStorage.setItem('cg_madrasa_gas_url', GAS_URL);
+      document.getElementById('apiModal').classList.add('hidden');
+      if (GAS_URL) syncFromGoogleSheets();
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const role = document.getElementById('loginRoleSelect').value;
+      const uid = document.getElementById('loginUserId').value.trim();
+      const pwd = document.getElementById('loginPassword').value.trim();
+      const errBox = document.getElementById('loginError');
+
+      if (role === 'admin' && uid === '01710298958' && pwd === 'Noman12345@') {
+        currentUserRole = 'admin';
+        enterApp();
+      } else if (role === 'operator' && (uid === 'Madrasa12345@' || pwd === 'Madrasa12345@')) {
+        currentUserRole = 'operator';
+        enterApp();
+      } else {
+        errBox.innerText = 'ভুল ইউজার আইডি অথবা পাসওয়ার্ড! সঠিক তথ্য দিয়ে চেষ্টা করুন।';
+        errBox.classList.remove('hidden');
+      }
+    });
+
+    function enterApp() {
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      document.getElementById('currentRoleLabel').innerText = currentUserRole === 'admin'
+        ? 'অ্যাডমিন প্যানেল (পূর্ণ ক্ষমতা)'
+        : 'অপারেটর প্যানেল (শুধুমাত্র এন্ট্রি)';
+
+      const today = new Date().toISOString().split('T')[0];
+      ['stuDate', 'feeDate', 'staffJoinDate', 'payDate', 'accDate'].forEach(id => {
+        if (document.getElementById(id)) document.getElementById(id).value = today;
+      });
+      if (document.getElementById('stuDob') && !document.getElementById('stuDob').value) {
+        document.getElementById('stuDob').value = '2012-01-01';
+      }
+
+      initDefaultSubjects();
+      refreshAllUI();
+      if (GAS_URL) syncFromGoogleSheets();
+    }
+
+    function logout() {
+      currentUserRole = null;
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
+      document.getElementById('loginPassword').value = '';
+    }
+
+    // Page-Related Animated Slider
+    const SLIDER_DATA = {
+      dashboard: [
+        { badge: 'ড্যাশবোর্ড ওভারভিউ', title: 'স্বাগতম! চর গবিন্দপুর সিনিয়র আলিম মাদ্রাসা ডিজিটাল পোর্টাল', sub: 'সকল তথ্য রিয়েল-টাইমে Google Sheets ক্লাউড ডাটাবেজে সংরক্ষিত হচ্ছে। হটলাইন: 01710298958', icon: 'fa-mosque' },
+        { badge: 'তাৎক্ষণিক পরিসংখ্যান', title: '৬ষ্ঠ শ্রেণি থেকে আলিম পর্যন্ত পূর্ণাঙ্গ একাডেমিক নিয়ন্ত্রণ', sub: 'প্রিন্সিপাল: +8801715110513 | ঠিকানা: মঠের বাজার, মাদারীপুর সদর, মাদারীপুর', icon: 'fa-chart-line' }
+      ],
+      students: [
+        { badge: 'ভর্তি ও প্রত্যয়ন পত্র', title: 'ডিজিটাল ভর্তি ফরম, জন্মতারিখ সংরক্ষণ ও প্রত্যয়ন/TC সিস্টেম', sub: '৬ষ্ঠ শ্রেণি থেকে আলিম ২য় বর্ষ পর্যন্ত ভর্তি, তালিকা ও আরবী জলছাপসহ প্রত্যয়ন পত্র তৈরি করুন', icon: 'fa-user-graduate' },
+        { badge: 'ক্লাউড ব্যাকআপ', title: 'যেকোনো মোবাইল বা কম্পিউটার থেকে তাৎক্ষণিক তথ্য অনুসন্ধান', sub: 'ইমেইল: abusayed.noman15@gmail.com | হটলাইন: 01710298958', icon: 'fa-certificate' }
+      ],
+      fees: [
+        { badge: 'ফি কালেকশন ও ইনভয়েস', title: 'ভর্তি ফি, মাসিক বেতন ও পরীক্ষার ফি আদায় সিস্টেম', sub: 'রোল নম্বর দিলেই শিক্ষার্থীর নাম চলে আসবে এবং সাথে সাথে মানি রিসিট প্রিন্ট হবে', icon: 'fa-file-invoice-dollar' },
+        { badge: 'সঠিক প্রিন্ট মার্জিন', title: 'আরবী জলছাপ ও নির্ভুল মার্জিনসহ প্রিন্টযোগ্য ফি রসিদ', sub: 'উপরে-নিচে অপ্রয়োজনীয় ফাঁকা জায়গা ছাড়াই মানসম্মত প্রিন্ট ও PDF সুবিধা', icon: 'fa-receipt' }
+      ],
+      staff: [
+        { badge: 'শিক্ষক ও স্টাফ পোর্টাল', title: 'শিক্ষকদের ক্লাস বণ্টন, রুটিন ও মাসিক পে-রোল ব্যবস্থাপনা', sub: 'কে কোন ক্লাস ও বিষয় নেবেন তা সহজেই যুক্ত, এডিট ও বেতন স্লিপ প্রিন্ট করুন', icon: 'fa-chalkboard-user' }
+      ],
+      results: [
+        { badge: 'অটোমেটিক রেজাল্ট ইঞ্জিন', title: 'স্বয়ংক্রিয় গ্রেডিং, GPA ক্যালকুলেশন ও A4 মার্কশিট প্রিন্ট', sub: 'সঠিক মার্জিন ও আরবী জলছাপসহ অথেনটিক রেজাল্ট শিট তৈরি ও প্রিন্ট করুন', icon: 'fa-award' }
+      ],
+      accounts: [
+        { badge: 'আয়-ব্যয় ও তহবিল হিসাব', title: 'প্রতিষ্ঠানের স্বচ্ছ আয়-ব্যয় লেজার ও অডিট রিপোর্ট', sub: 'সকল আয় ও খরচের ভাউচার সংরক্ষণ এবং এক ক্লিকে প্রিন্ট ও PDF ডাউনলোড করুন', icon: 'fa-scale-balanced' }
+      ]
+    };
+    let currentTabName = 'dashboard';
+    let slideIdx = 0;
+
+    function triggerSliderAnimation(s) {
+      const card = document.getElementById('sliderCard');
+      card.classList.remove('slider-animate');
+      void card.offsetWidth;
+      card.classList.add('slider-animate');
+      document.getElementById('sliderBadge').innerText = s.badge;
+      document.getElementById('sliderTitle').innerText = s.title;
+      document.getElementById('sliderSubtitle').innerText = s.sub;
+      document.getElementById('sliderIcon').innerHTML = `<i class="fa-solid ${s.icon}"></i>`;
+    }
+
+    setInterval(() => {
+      const slides = SLIDER_DATA[currentTabName] || SLIDER_DATA.dashboard;
+      slideIdx = (slideIdx + 1) % slides.length;
+      triggerSliderAnimation(slides[slideIdx]);
+    }, 4500);
+
+    function switchTab(tabName) {
+      currentTabName = tabName;
+      slideIdx = 0;
+      triggerSliderAnimation(SLIDER_DATA[tabName][0]);
+
+      document.querySelectorAll('.tab-section').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.classList.add('bg-emerald-700', 'text-white', 'font-semibold');
+          btn.classList.remove('text-emerald-100');
+        } else {
+          btn.classList.remove('bg-emerald-700', 'text-white', 'font-semibold');
+          btn.classList.add('text-emerald-100');
+        }
+      });
+
+      if (tabName === 'dashboard') updateCharts();
+    }
+
+    setInterval(() => {
+      const now = new Date();
+      document.getElementById('liveClock').innerText = now.toLocaleString('bn-BD', { dateStyle: 'medium', timeStyle: 'short' });
+    }, 1000);
+
+    // Students
+    document.getElementById('studentForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const editId = document.getElementById('editStudentId').value;
+      const record = {
+        ID: editId || 'STU-' + Math.floor(1000 + Math.random() * 9000),
+        AdmissionDate: document.getElementById('stuDate').value,
+        DateOfBirth: document.getElementById('stuDob').value,
+        Class: document.getElementById('stuClass').value,
+        Roll: Number(document.getElementById('stuRoll').value),
+        Section: document.getElementById('stuSection').value,
+        Name: document.getElementById('stuName').value.trim(),
+        FatherName: document.getElementById('stuFather').value.trim(),
+        MotherName: document.getElementById('stuMother').value.trim(),
+        Mobile: document.getElementById('stuMobile').value.trim(),
+        Address: document.getElementById('stuAddress').value.trim(),
+        Status: 'Active'
+      };
+      if (editId) {
+        if (currentUserRole !== 'admin') return alert('শুধুমাত্র অ্যাডমিন এডিট করতে পারবেন!');
+        const idx = DB.Students.findIndex(x => x.ID === editId);
+        if (idx > -1) DB.Students[idx] = record;
+        pushToGoogleSheets('update', 'Students', record, 'ID', editId);
+      } else {
+        DB.Students.push(record);
+        pushToGoogleSheets('create', 'Students', record);
+      }
+      resetStudentForm();
+      saveLocalDB();
+    });
+
+    function editStudent(id) {
+      if (currentUserRole !== 'admin') return;
+      const s = DB.Students.find(x => x.ID === id);
+      if (!s) return;
+      document.getElementById('editStudentId').value = s.ID;
+      document.getElementById('studentFormTitle').innerText = 'শিক্ষার্থীর তথ্য সংশোধন';
+      document.getElementById('stuClass').value = s.Class;
+      document.getElementById('stuRoll').value = s.Roll;
+      document.getElementById('stuDob').value = s.DateOfBirth || '';
+      document.getElementById('stuSection').value = s.Section;
+      document.getElementById('stuName').value = s.Name;
+      document.getElementById('stuFather').value = s.FatherName;
+      document.getElementById('stuMother').value = s.MotherName;
+      document.getElementById('stuMobile').value = s.Mobile;
+      document.getElementById('stuAddress').value = s.Address;
+      document.getElementById('stuDate').value = s.AdmissionDate;
+    }
+
+    function deleteStudent(id) {
+      if (currentUserRole !== 'admin') return;
+      if (!confirm('আপনি কি নিশ্চিতভাবে এই শিক্ষার্থীর তথ্য ডিলিট করতে চান?')) return;
+      DB.Students = DB.Students.filter(x => x.ID !== id);
+      pushToGoogleSheets('delete', 'Students', {}, 'ID', id);
+      saveLocalDB();
+    }
+
+    function resetStudentForm() {
+      document.getElementById('studentForm').reset();
+      document.getElementById('editStudentId').value = '';
+      document.getElementById('studentFormTitle').innerText = 'নতুন ছাত্র-ছাত্রী ভর্তি ফরম';
+    }
+
+    function renderStudentsTable() {
+      const cls = document.getElementById('filterStudentClass').value;
+      const q = document.getElementById('searchStudentInput').value.toLowerCase();
+      const tbody = document.getElementById('studentsTableBody');
+      tbody.innerHTML = '';
+
+      DB.Students.filter(s => {
+        const matchClass = cls === 'ALL' || s.Class === cls;
+        const matchQuery = s.Name.toLowerCase().includes(q) || String(s.Roll).includes(q) || s.ID.toLowerCase().includes(q);
+        return matchClass && matchQuery;
+      }).forEach(s => {
+        const adminBtns = currentUserRole === 'admin' ? `
+          <button onclick="editStudent('${s.ID}')" class="text-blue-600 hover:text-blue-800 px-1.5" title="সংশোধন"><i class="fa-solid fa-pen-to-square"></i></button>
+          <button onclick="deleteStudent('${s.ID}')" class="text-red-600 hover:text-red-800 px-1.5" title="ডিলিট"><i class="fa-solid fa-trash"></i></button>
+        ` : `<span class="text-[11px] text-slate-400">এন্ট্রি মোড</span>`;
+
+        tbody.innerHTML += `
+          <tr class="hover:bg-slate-50">
+            <td class="p-2.5 font-mono text-xs font-bold text-emerald-800">${s.ID}</td>
+            <td class="p-2.5"><span class="bg-emerald-100 text-emerald-900 px-2 py-0.5 rounded text-xs font-bold">${s.Class}</span><br><span class="text-xs text-slate-500">রোল: ${s.Roll} (${s.Section})</span></td>
+            <td class="p-2.5"><span class="font-bold text-slate-800">${s.Name}</span><br><span class="text-xs text-slate-500">পিতা: ${s.FatherName} | জন্ম: ${s.DateOfBirth || '-'}</span></td>
+            <td class="p-2.5 text-xs">${s.Mobile}</td>
+            <td class="p-2.5 text-center whitespace-nowrap">
+              <button onclick="quickCertForStudent('${s.ID}')" class="bg-amber-500 hover:bg-amber-600 text-emerald-950 px-2 py-1 rounded text-xs font-bold mr-1" title="প্রত্যয়ন পত্র">প্রত্যয়ন</button>
+              ${adminBtns}
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    // Certificate / TC Logic
+    function autoFillCertStudent() {
+      const cls = document.getElementById('certClass').value;
+      const roll = Number(document.getElementById('certRoll').value);
+      const found = DB.Students.find(s => s.Class === cls && Number(s.Roll) === roll);
+      const infoEl = document.getElementById('certMatchedInfo');
+      if (found) {
+        infoEl.innerText = `নির্বাচিত শিক্ষার্থী: ${found.Name} (পিতা: ${found.FatherName}, জন্ম: ${found.DateOfBirth || '-'})`;
+        infoEl.className = 'text-xs font-bold text-emerald-800';
+      } else {
+        infoEl.innerText = 'শিক্ষার্থী নির্বাচন করুন বা রোল লিখুন';
+        infoEl.className = 'text-xs font-semibold text-slate-600';
+      }
+      return found;
+    }
+
+    function quickCertForStudent(stuId) {
+      const s = DB.Students.find(x => x.ID === stuId);
+      if (!s) return;
+      document.getElementById('certClass').value = s.Class;
+      document.getElementById('certRoll').value = s.Roll;
+      autoFillCertStudent();
+      generateStudentCertificate();
+    }
+
+    function generateStudentCertificate() {
+      const cls = document.getElementById('certClass').value;
+      const roll = Number(document.getElementById('certRoll').value);
+      const student = DB.Students.find(s => s.Class === cls && Number(s.Roll) === roll);
+      if (!student) {
+        alert('সঠিক শ্রেণি ও রোল নং দিয়ে শিক্ষার্থী খুঁজে নিন!');
+        return;
+      }
+      const certTitle = document.getElementById('certType').value;
+      const reason = document.getElementById('certReason').value.trim() || 'ভালো চরিত্র ও সন্তোষজনক আচরণ';
+      const issueDate = new Date().toISOString().split('T')[0];
+
+      openPrintModal(`
+        <div style="position:relative; border: 3px double #065f46; padding: 14px 18px; border-radius: 6px; overflow:hidden;">
+          ${getArabicWatermarkHTML()}
+          <div style="position:relative; z-index:2;">
+            ${getLetterheadHTML(certTitle)}
+            <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:10px;">
+              <span><b>স্মারক নং:</b> CGM/${new Date().getFullYear()}/${student.Roll}</span>
+              <span><b>প্রদানের তারিখ:</b> ${issueDate}</span>
+            </div>
+            <p style="font-size:14px; line-height:1.9; text-align:justify; margin: 12px 0;">
+              এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, <b>${student.Name}</b>, পিতা: <b>${student.FatherName}</b>, মাতা: <b>${student.MotherName || '—'}</b>,
+              জন্ম তারিখ: <b>${student.DateOfBirth || '—'}</b>, ঠিকানা: <b>${student.Address || '—'}</b> — অত্র প্রতিষ্ঠানের <b>${student.Class}</b>-এর একজন নিয়মিত শিক্ষার্থী ছিলেন/আছেন।
+              তাঁর রোল নং <b>${student.Roll}</b> এবং স্টুডেন্ট আইডি <b>${student.ID}</b>।
+            </p>
+            <p style="font-size:14px; line-height:1.8; text-align:justify; margin: 10px 0;">
+              অত্র মাদ্রাসায় অধ্যয়নকালে তিনি <b>${reason}</b>-এর অধিকারী ছিলেন। আমি তাঁর সার্বিক সাফল্য ও উজ্জ্বল ভবিষ্যৎ কামনা করি।
+            </p>
+            ${getSignatureFooterHTML()}
+          </div>
+        </div>
+      `);
+    }
+
+    // Fees
+    function autoFillFeeStudent() {
+      const cls = document.getElementById('feeClass').value;
+      const roll = Number(document.getElementById('feeRoll').value);
+      const found = DB.Students.find(s => s.Class === cls && Number(s.Roll) === roll);
+      if (found) {
+        document.getElementById('feeStudentName').value = found.Name;
+        document.getElementById('feeStudentId').value = found.ID;
+      } else {
+        document.getElementById('feeStudentName').value = '';
+        document.getElementById('feeStudentId').value = '';
+      }
+    }
+
+    function calcNetFee() {
+      const amt = Number(document.getElementById('feeAmount').value) || 0;
+      const disc = Number(document.getElementById('feeDiscount').value) || 0;
+      document.getElementById('feeNetPaid').value = Math.max(0, amt - disc);
+    }
+
+    document.getElementById('feeForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const recNo = 'INV-' + Math.floor(100000 + Math.random() * 900000);
+      const feeObj = {
+        ReceiptNo: recNo,
+        Date: document.getElementById('feeDate').value,
+        StudentID: document.getElementById('feeStudentId').value || 'N/A',
+        StudentName: document.getElementById('feeStudentName').value.trim(),
+        Class: document.getElementById('feeClass').value,
+        Roll: Number(document.getElementById('feeRoll').value),
+        FeeType: document.getElementById('feeType').value,
+        Month: document.getElementById('feeMonth').value.trim() || '-',
+        Amount: Number(document.getElementById('feeAmount').value),
+        Discount: Number(document.getElementById('feeDiscount').value),
+        NetPaid: Number(document.getElementById('feeNetPaid').value),
+        CollectedBy: currentUserRole === 'admin' ? 'Admin' : 'Operator'
+      };
+      DB.Fees.unshift(feeObj);
+      pushToGoogleSheets('create', 'Fees', feeObj);
+      saveLocalDB();
+      printFeeReceipt(recNo);
+      document.getElementById('feeForm').reset();
+      document.getElementById('feeDate').value = new Date().toISOString().split('T')[0];
+    });
+
+    function deleteFee(recNo) {
+      if (currentUserRole !== 'admin') return;
+      if (!confirm('এই ফি রসিদটি ডিলিট করতে চান?')) return;
+      DB.Fees = DB.Fees.filter(f => f.ReceiptNo !== recNo);
+      pushToGoogleSheets('delete', 'Fees', {}, 'ReceiptNo', recNo);
+      saveLocalDB();
+    }
+
+    function renderFeesTable() {
+      const tbody = document.getElementById('feesTableBody');
+      tbody.innerHTML = '';
+      DB.Fees.forEach(f => {
+        const delBtn = currentUserRole === 'admin'
+          ? `<button onclick="deleteFee('${f.ReceiptNo}')" class="text-red-600 hover:text-red-800 ml-2" title="ডিলিট"><i class="fa-solid fa-trash"></i></button>`
+          : '';
+        tbody.innerHTML += `
+          <tr class="hover:bg-slate-50">
+            <td class="p-2.5 font-mono text-xs font-bold">${f.ReceiptNo}</td>
+            <td class="p-2.5 text-xs">${f.Date}</td>
+            <td class="p-2.5"><span class="font-bold">${f.StudentName}</span><br><span class="text-xs text-slate-500">${f.Class} | রোল: ${f.Roll}</span></td>
+            <td class="p-2.5 text-xs">${f.FeeType} (${f.Month})</td>
+            <td class="p-2.5 font-bold text-emerald-700">৳ ${f.NetPaid}</td>
+            <td class="p-2.5 text-center">
+              <button onclick="printFeeReceipt('${f.ReceiptNo}')" class="bg-emerald-700 text-white px-2.5 py-1 rounded text-xs font-semibold"><i class="fa-solid fa-print"></i> রসিদ</button>
+              ${delBtn}
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    // Staff, Class Assign & Payroll
+    function switchStaffSubTab(sub) {
+      ['directory', 'classes', 'payroll'].forEach(k => {
+        document.getElementById(`staffSub-${k}`).classList.add('hidden');
+        document.getElementById(`subBtn-${k}`).className = 'px-4 py-2 rounded-lg text-sm font-bold bg-slate-100 text-slate-700';
+      });
+      document.getElementById(`staffSub-${sub}`).classList.remove('hidden');
+      document.getElementById(`subBtn-${sub}`).className = 'px-4 py-2 rounded-lg text-sm font-bold bg-emerald-700 text-white';
+    }
+
+    document.getElementById('staffForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const editId = document.getElementById('editStaffId').value;
+      const obj = {
+        StaffID: editId || 'STF-' + Math.floor(100 + Math.random() * 900),
+        Name: document.getElementById('staffName').value.trim(),
+        Designation: document.getElementById('staffDesignation').value,
+        Qualification: document.getElementById('staffQual').value.trim(),
+        Mobile: document.getElementById('staffMobile').value.trim(),
+        JoiningDate: document.getElementById('staffJoinDate').value,
+        BasicSalary: Number(document.getElementById('staffBasicSalary').value),
+        Status: 'Active'
+      };
+      if (editId) {
+        if (currentUserRole !== 'admin') return alert('শুধুমাত্র অ্যাডমিন এডিট করতে পারবেন!');
+        const idx = DB.Staff.findIndex(x => x.StaffID === editId);
+        if (idx > -1) DB.Staff[idx] = obj;
+        pushToGoogleSheets('update', 'Staff', obj, 'StaffID', editId);
+      } else {
+        DB.Staff.push(obj);
+        pushToGoogleSheets('create', 'Staff', obj);
+      }
+      resetStaffForm();
+      saveLocalDB();
+    });
+
+    function editStaff(id) {
+      if (currentUserRole !== 'admin') return;
+      const st = DB.Staff.find(x => x.StaffID === id);
+      if (!st) return;
+      document.getElementById('editStaffId').value = st.StaffID;
+      document.getElementById('staffName').value = st.Name;
+      document.getElementById('staffDesignation').value = st.Designation;
+      document.getElementById('staffQual').value = st.Qualification;
+      document.getElementById('staffMobile').value = st.Mobile;
+      document.getElementById('staffBasicSalary').value = st.BasicSalary;
+      document.getElementById('staffJoinDate').value = st.JoiningDate;
+    }
+
+    function deleteStaff(id) {
+      if (currentUserRole !== 'admin') return;
+      if (!confirm('এই শিক্ষক/স্টাফের তথ্য ডিলিট করতে চান?')) return;
+      DB.Staff = DB.Staff.filter(x => x.StaffID !== id);
+      pushToGoogleSheets('delete', 'Staff', {}, 'StaffID', id);
+      saveLocalDB();
+    }
+
+    function resetStaffForm() {
+      document.getElementById('staffForm').reset();
+      document.getElementById('editStaffId').value = '';
+    }
+
+    function renderStaffUI() {
+      const tbody = document.getElementById('staffTableBody');
+      const assignSel = document.getElementById('assignStaffSelect');
+      const paySel = document.getElementById('payStaffSelect');
+      tbody.innerHTML = '';
+      assignSel.innerHTML = '';
+      paySel.innerHTML = '<option value="">-- শিক্ষক/স্টাফ নির্বাচন করুন --</option>';
+
+      DB.Staff.forEach(st => {
+        assignSel.innerHTML += `<option value="${st.StaffID}">${st.Name} (${st.Designation})</option>`;
+        paySel.innerHTML += `<option value="${st.StaffID}">${st.Name} (${st.Designation})</option>`;
+        const adminBtns = currentUserRole === 'admin' ? `
+          <button onclick="editStaff('${st.StaffID}')" class="text-blue-600 px-1.5"><i class="fa-solid fa-pen-to-square"></i></button>
+          <button onclick="deleteStaff('${st.StaffID}')" class="text-red-600 px-1.5"><i class="fa-solid fa-trash"></i></button>
+        ` : `<span class="text-[11px] text-slate-400">এন্ট্রি মোড</span>`;
+
+        tbody.innerHTML += `
+          <tr class="hover:bg-slate-50">
+            <td class="p-2.5 font-mono text-xs font-bold">${st.StaffID}</td>
+            <td class="p-2.5"><span class="font-bold">${st.Name}</span><br><span class="text-xs text-slate-500">${st.Qualification}</span></td>
+            <td class="p-2.5 text-xs font-semibold text-emerald-800">${st.Designation}</td>
+            <td class="p-2.5 text-xs">${st.Mobile}</td>
+            <td class="p-2.5 font-bold">৳ ${st.BasicSalary}</td>
+            <td class="p-2.5 text-center">${adminBtns}</td>
+          </tr>
+        `;
+      });
+
+      const cBody = document.getElementById('classAssignTableBody');
+      cBody.innerHTML = '';
+      DB.Staff_Classes.forEach(c => {
+        const btns = currentUserRole === 'admin' ? `
+          <button onclick="editClassAssign('${c.AssignID}')" class="text-blue-600 px-1.5"><i class="fa-solid fa-pen-to-square"></i></button>
+          <button onclick="deleteClassAssign('${c.AssignID}')" class="text-red-600 px-1.5"><i class="fa-solid fa-trash"></i></button>
+        ` : '-';
+        cBody.innerHTML += `
+          <tr class="hover:bg-slate-50">
+            <td class="p-2.5 font-bold">${c.StaffName}</td>
+            <td class="p-2.5"><span class="bg-emerald-100 text-emerald-900 px-2 py-0.5 rounded text-xs font-bold">${c.Class}</span></td>
+            <td class="p-2.5 text-sm">${c.Subject}</td>
+            <td class="p-2.5 text-xs text-slate-600">${c.DayTime}</td>
+            <td class="p-2.5 text-center">${btns}</td>
+          </tr>
+        `;
+      });
+
+      const pBody = document.getElementById('payrollTableBody');
+      pBody.innerHTML = '';
+      DB.Staff_Payroll.forEach(p => {
+        const delBtn = currentUserRole === 'admin' ? `<button onclick="deletePayroll('${p.PayID}')" class="text-red-600 ml-2"><i class="fa-solid fa-trash"></i></button>` : '';
+        pBody.innerHTML += `
+          <tr class="hover:bg-slate-50">
+            <td class="p-2.5 text-xs">${p.Date}<br><b>${p.Month}</b></td>
+            <td class="p-2.5 font-bold">${p.StaffName}</td>
+            <td class="p-2.5 text-xs">৳ ${p.Basic} + ${p.Allowance}</td>
+            <td class="p-2.5 text-xs text-rose-600">৳ ${p.Deduction}</td>
+            <td class="p-2.5 font-bold text-emerald-700">৳ ${p.NetPay}</td>
+            <td class="p-2.5 text-center">
+              <button onclick="printPaySlip('${p.PayID}')" class="bg-emerald-700 text-white px-2 py-1 rounded text-xs">পে-স্লিপ</button>
+              ${delBtn}
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    document.getElementById('classAssignForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const editId = document.getElementById('editAssignId').value;
+      const stId = document.getElementById('assignStaffSelect').value;
+      const stObj = DB.Staff.find(x => x.StaffID === stId);
+      const record = {
+        AssignID: editId || 'CLS-' + Math.floor(100 + Math.random() * 900),
+        StaffID: stId,
+        StaffName: stObj ? stObj.Name : '',
+        Class: document.getElementById('assignClass').value,
+        Subject: document.getElementById('assignSubject').value.trim(),
+        DayTime: document.getElementById('assignDayTime').value.trim()
+      };
+      if (editId) {
+        if (currentUserRole !== 'admin') return alert('শুধুমাত্র অ্যাডমিন এডিট করতে পারবেন!');
+        const idx = DB.Staff_Classes.findIndex(x => x.AssignID === editId);
+        if (idx > -1) DB.Staff_Classes[idx] = record;
+        pushToGoogleSheets('update', 'Staff_Classes', record, 'AssignID', editId);
+      } else {
+        DB.Staff_Classes.push(record);
+        pushToGoogleSheets('create', 'Staff_Classes', record);
+      }
+      resetAssignForm();
+      saveLocalDB();
+    });
+
+    function editClassAssign(id) {
+      if (currentUserRole !== 'admin') return;
+      const c = DB.Staff_Classes.find(x => x.AssignID === id);
+      if (!c) return;
+      document.getElementById('editAssignId').value = c.AssignID;
+      document.getElementById('assignStaffSelect').value = c.StaffID;
+      document.getElementById('assignClass').value = c.Class;
+      document.getElementById('assignSubject').value = c.Subject;
+      document.getElementById('assignDayTime').value = c.DayTime;
+    }
+
+    function deleteClassAssign(id) {
+      if (currentUserRole !== 'admin') return;
+      DB.Staff_Classes = DB.Staff_Classes.filter(x => x.AssignID !== id);
+      pushToGoogleSheets('delete', 'Staff_Classes', {}, 'AssignID', id);
+      saveLocalDB();
+    }
+
+    function resetAssignForm() {
+      document.getElementById('classAssignForm').reset();
+      document.getElementById('editAssignId').value = '';
+    }
+
+    function autoFillStaffBasic() {
+      const id = document.getElementById('payStaffSelect').value;
+      const st = DB.Staff.find(x => x.StaffID === id);
+      document.getElementById('payBasic').value = st ? st.BasicSalary : 0;
+      calcNetSalary();
+    }
+
+    function calcNetSalary() {
+      const b = Number(document.getElementById('payBasic').value) || 0;
+      const a = Number(document.getElementById('payAllowance').value) || 0;
+      const d = Number(document.getElementById('payDeduction').value) || 0;
+      document.getElementById('payNet').value = Math.max(0, b + a - d);
+    }
+
+    document.getElementById('payrollForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const stId = document.getElementById('payStaffSelect').value;
+      const st = DB.Staff.find(x => x.StaffID === stId);
+      const payObj = {
+        PayID: 'PAY-' + Math.floor(1000 + Math.random() * 9000),
+        Date: document.getElementById('payDate').value,
+        Month: document.getElementById('payMonth').value.trim(),
+        StaffID: stId,
+        StaffName: st ? st.Name : '',
+        Basic: Number(document.getElementById('payBasic').value),
+        Allowance: Number(document.getElementById('payAllowance').value),
+        Deduction: Number(document.getElementById('payDeduction').value),
+        NetPay: Number(document.getElementById('payNet').value),
+        Note: document.getElementById('payNote').value.trim()
+      };
+      DB.Staff_Payroll.unshift(payObj);
+      pushToGoogleSheets('create', 'Staff_Payroll', payObj);
+      saveLocalDB();
+      document.getElementById('payrollForm').reset();
+    });
+
+    function deletePayroll(id) {
+      if (currentUserRole !== 'admin') return;
+      DB.Staff_Payroll = DB.Staff_Payroll.filter(x => x.PayID !== id);
+      pushToGoogleSheets('delete', 'Staff_Payroll', {}, 'PayID', id);
+      saveLocalDB();
+    }
+
+    // Results
+    const DEFAULT_SUBJECTS = [
+      'কুরআন মাজিদ ও তাজভিদ',
+      'আকাইদ ও ফিকহ',
+      'আরবি ১ম ও ২য় পত্র',
+      'বাংলা',
+      'ইংরেজি',
+      'সাধারণ গণিত',
+      'তথ্য ও যোগাযোগ প্রযুক্তি (ICT)'
+    ];
+
+    function initDefaultSubjects() {
+      const container = document.getElementById('subjectInputsContainer');
+      container.innerHTML = '';
+      DEFAULT_SUBJECTS.forEach(sub => addSubjectRow(sub, ''));
+    }
+
+    function addSubjectRow(name = '', mark = '') {
+      const container = document.getElementById('subjectInputsContainer');
+      const div = document.createElement('div');
+      div.className = 'flex items-center gap-2 subject-row';
+      div.innerHTML = `
+        <input type="text" value="${name}" placeholder="বিষয়ের নাম" required class="flex-1 px-2.5 py-1.5 border rounded text-xs sub-name" />
+        <input type="number" min="0" max="100" value="${mark}" onkeyup="calculateLiveResult()" onchange="calculateLiveResult()" placeholder="নম্বর" required class="w-20 px-2.5 py-1.5 border rounded text-xs font-bold text-center sub-mark" />
+        <button type="button" onclick="this.parentElement.remove(); calculateLiveResult();" class="text-rose-600 px-1.5 text-xs"><i class="fa-solid fa-xmark"></i></button>
+      `;
+      container.appendChild(div);
+    }
+
+    function getLetterGradeAndPoint(mark) {
+      if (mark >= 80) return { grade: 'A+', gp: 5.0 };
+      if (mark >= 70) return { grade: 'A', gp: 4.0 };
+      if (mark >= 60) return { grade: 'A-', gp: 3.5 };
+      if (mark >= 50) return { grade: 'B', gp: 3.0 };
+      if (mark >= 40) return { grade: 'C', gp: 2.0 };
+      if (mark >= 33) return { grade: 'D', gp: 1.0 };
+      return { grade: 'F', gp: 0.0 };
+    }
+
+    function calculateLiveResult() {
+      const rows = document.querySelectorAll('.subject-row');
+      let total = 0, totalGP = 0, count = 0, hasFailed = false;
+      rows.forEach(r => {
+        const val = r.querySelector('.sub-mark').value;
+        if (val !== '') {
+          const m = Number(val);
+          total += m;
+          count++;
+          const { gp } = getLetterGradeAndPoint(m);
+          if (m < 33) hasFailed = true;
+          totalGP += gp;
+        }
+      });
+
+      const avg = count > 0 ? (total / count).toFixed(2) : '0.00';
+      const gpa = (count > 0 && !hasFailed) ? (totalGP / count).toFixed(2) : '0.00';
+      let finalGrade = 'F';
+      if (!hasFailed && count > 0) {
+        const g = Number(gpa);
+        if (g >= 5.0) finalGrade = 'A+';
+        else if (g >= 4.0) finalGrade = 'A';
+        else if (g >= 3.5) finalGrade = 'A-';
+        else if (g >= 3.0) finalGrade = 'B';
+        else if (g >= 2.0) finalGrade = 'C';
+        else finalGrade = 'D';
+      }
+
+      document.getElementById('prevTotal').innerText = total;
+      document.getElementById('prevAvg').innerText = avg;
+      document.getElementById('prevGrade').innerText = `${gpa} (${finalGrade})`;
+      const statusEl = document.getElementById('prevStatus');
+      if (count === 0) {
+        statusEl.innerText = 'অপেক্ষমান';
+        statusEl.className = 'font-bold text-base text-slate-300';
+      } else if (hasFailed) {
+        statusEl.innerText = 'ফেল (Failed)';
+        statusEl.className = 'font-bold text-base text-rose-400';
+      } else {
+        statusEl.innerText = 'পাস (Passed)';
+        statusEl.className = 'font-bold text-base text-emerald-400';
+      }
+
+      return { total, avg, gpa, finalGrade, status: hasFailed ? 'ফেল (Failed)' : 'পাস (Passed)' };
+    }
+
+    function autoFillResultStudent() {
+      const cls = document.getElementById('resClass').value;
+      const roll = Number(document.getElementById('resRoll').value);
+      const st = DB.Students.find(s => s.Class === cls && Number(s.Roll) === roll);
+      if (st) {
+        document.getElementById('resStudentName').value = st.Name;
+        document.getElementById('resFatherName').value = st.FatherName;
+      }
+    }
+
+    document.getElementById('resultForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const subjects = [];
+      document.querySelectorAll('.subject-row').forEach(r => {
+        subjects.push({
+          name: r.querySelector('.sub-name').value.trim(),
+          mark: Number(r.querySelector('.sub-mark').value)
+        });
+      });
+
+      const calc = calculateLiveResult();
+      const resObj = {
+        ResultID: 'RES-' + Math.floor(10000 + Math.random() * 90000),
+        ExamName: document.getElementById('resExamName').value,
+        Year: document.getElementById('resYear').value.trim(),
+        Class: document.getElementById('resClass').value,
+        Roll: Number(document.getElementById('resRoll').value),
+        StudentName: document.getElementById('resStudentName').value.trim(),
+        FatherName: document.getElementById('resFatherName').value.trim(),
+        SubjectsJSON: JSON.stringify(subjects),
+        TotalMarks: calc.total,
+        Average: calc.avg,
+        GPA: calc.gpa,
+        Grade: calc.finalGrade,
+        Status: calc.status
+      };
+
+      DB.Results.unshift(resObj);
+      pushToGoogleSheets('create', 'Results', resObj);
+      saveLocalDB();
+      printStudentMarksheet(resObj.ResultID);
+    });
+
+    function deleteResult(id) {
+      if (currentUserRole !== 'admin') return;
+      if (!confirm('এই রেজাল্ট শিটটি ডিলিট করতে চান?')) return;
+      DB.Results = DB.Results.filter(x => x.ResultID !== id);
+      pushToGoogleSheets('delete', 'Results', {}, 'ResultID', id);
+      saveLocalDB();
+    }
+
+    function renderResultsTable() {
+      const cls = document.getElementById('filterResultClass').value;
+      const q = document.getElementById('searchResultInput').value.toLowerCase();
+      const tbody = document.getElementById('resultsTableBody');
+      tbody.innerHTML = '';
+
+      DB.Results.filter(r => {
+        const matchCls = cls === 'ALL' || r.Class === cls;
+        const matchQ = r.StudentName.toLowerCase().includes(q) || String(r.Roll).includes(q);
+        return matchCls && matchQ;
+      }).forEach(r => {
+        const isPass = r.Status.includes('পাস');
+        const badge = isPass
+          ? `<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded text-xs font-bold">পাস</span>`
+          : `<span class="bg-rose-100 text-rose-800 px-2 py-0.5 rounded text-xs font-bold">ফেল</span>`;
+        const delBtn = currentUserRole === 'admin'
+          ? `<button onclick="deleteResult('${r.ResultID}')" class="text-red-600 ml-2" title="ডিলিট"><i class="fa-solid fa-trash"></i></button>`
+          : '';
+
+        tbody.innerHTML += `
+          <tr class="hover:bg-slate-50">
+            <td class="p-2.5"><span class="font-bold text-xs">${r.Class}</span><br><span class="text-xs text-slate-500">রোল: ${r.Roll}</span></td>
+            <td class="p-2.5"><span class="font-bold">${r.StudentName}</span><br><span class="text-[11px] text-slate-500">${r.ExamName} (${r.Year})</span></td>
+            <td class="p-2.5 text-xs">মোট: <b>${r.TotalMarks}</b><br>গড়: <b>${r.Average}%</b></td>
+            <td class="p-2.5 font-bold text-emerald-800">GPA ${r.GPA} (${r.Grade})</td>
+            <td class="p-2.5">${badge}</td>
+            <td class="p-2.5 text-center">
+              <button onclick="printStudentMarksheet('${r.ResultID}')" class="bg-emerald-700 hover:bg-emerald-800 text-white px-2.5 py-1 rounded text-xs font-semibold">
+                <i class="fa-solid fa-file-lines"></i> A4 মার্কশিট
+              </button>
+              ${delBtn}
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    // Accounts
+    document.getElementById('accountForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const editId = document.getElementById('editTxId').value;
+      const obj = {
+        TxID: editId || 'TX-' + Math.floor(1000 + Math.random() * 9000),
+        Date: document.getElementById('accDate').value,
+        Type: document.getElementById('accType').value,
+        Category: document.getElementById('accCategory').value,
+        Description: document.getElementById('accDesc').value.trim(),
+        Amount: Number(document.getElementById('accAmount').value),
+        EnteredBy: currentUserRole === 'admin' ? 'Admin' : 'Operator'
+      };
+      if (editId) {
+        if (currentUserRole !== 'admin') return alert('শুধুমাত্র অ্যাডমিন এডিট করতে পারবেন!');
+        const idx = DB.Accounts.findIndex(x => x.TxID === editId);
+        if (idx > -1) DB.Accounts[idx] = obj;
+        pushToGoogleSheets('update', 'Accounts', obj, 'TxID', editId);
+      } else {
+        DB.Accounts.unshift(obj);
+        pushToGoogleSheets('create', 'Accounts', obj);
+      }
+      resetAccForm();
+      saveLocalDB();
+    });
+
+    function editAccount(id) {
+      if (currentUserRole !== 'admin') return;
+      const a = DB.Accounts.find(x => x.TxID === id);
+      if (!a) return;
+      document.getElementById('editTxId').value = a.TxID;
+      document.getElementById('accFormTitle').innerText = 'আয়/ব্যয় হিসাব সংশোধন';
+      document.getElementById('accType').value = a.Type;
+      document.getElementById('accDate').value = a.Date;
+      document.getElementById('accCategory').value = a.Category;
+      document.getElementById('accDesc').value = a.Description;
+      document.getElementById('accAmount').value = a.Amount;
+    }
+
+    function deleteAccount(id) {
+      if (currentUserRole !== 'admin') return;
+      if (!confirm('এই হিসাবটি ডিলিট করতে চান?')) return;
+      DB.Accounts = DB.Accounts.filter(x => x.TxID !== id);
+      pushToGoogleSheets('delete', 'Accounts', {}, 'TxID', id);
+      saveLocalDB();
+    }
+
+    function resetAccForm() {
+      document.getElementById('accountForm').reset();
+      document.getElementById('editTxId').value = '';
+      document.getElementById('accFormTitle').innerText = 'আয় / ব্যয় হিসাব এন্ট্রি';
+      document.getElementById('accDate').value = new Date().toISOString().split('T')[0];
+    }
+
+    function renderAccountsTable() {
+      const fType = document.getElementById('filterAccType').value;
+      const tbody = document.getElementById('accountsTableBody');
+      tbody.innerHTML = '';
+      DB.Accounts.filter(a => fType === 'ALL' || a.Type === fType).forEach(a => {
+        const isInc = a.Type === 'আয়';
+        const badge = isInc
+          ? `<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded text-xs font-bold">আয়</span>`
+          : `<span class="bg-rose-100 text-rose-800 px-2 py-0.5 rounded text-xs font-bold">ব্যয়</span>`;
+        const btns = currentUserRole === 'admin' ? `
+          <button onclick="editAccount('${a.TxID}')" class="text-blue-600 px-1.5"><i class="fa-solid fa-pen-to-square"></i></button>
+          <button onclick="deleteAccount('${a.TxID}')" class="text-red-600 px-1.5"><i class="fa-solid fa-trash"></i></button>
+        ` : `<span class="text-[11px] text-slate-400">এন্ট্রি মোড</span>`;
+
+        tbody.innerHTML += `
+          <tr class="hover:bg-slate-50">
+            <td class="p-2.5 text-xs">${a.Date}</td>
+            <td class="p-2.5">${badge}</td>
+            <td class="p-2.5"><span class="font-bold text-slate-800">${a.Category}</span><br><span class="text-xs text-slate-500">${a.Description}</span></td>
+            <td class="p-2.5 text-right font-bold ${isInc ? 'text-emerald-700' : 'text-rose-700'}">৳ ${a.Amount}</td>
+            <td class="p-2.5 text-center">${btns}</td>
+          </tr>
+        `;
+      });
+    }
+
+    // Charts
+    let classChartInstance = null;
+    let financeChartInstance = null;
+
+    function updateCharts() {
+      const totalStu = DB.Students.length;
+      const totalStf = DB.Staff.length;
+      const feeInc = DB.Fees.reduce((sum, f) => sum + Number(f.NetPaid || 0), 0);
+      const otherInc = DB.Accounts.filter(a => a.Type === 'আয়').reduce((sum, a) => sum + Number(a.Amount || 0), 0);
+      const totalIncome = feeInc + otherInc;
+
+      const payrollExp = DB.Staff_Payroll.reduce((sum, p) => sum + Number(p.NetPay || 0), 0);
+      const otherExp = DB.Accounts.filter(a => a.Type === 'ব্যয়').reduce((sum, a) => sum + Number(a.Amount || 0), 0);
+      const totalExpense = payrollExp + otherExp;
+      const netBalance = totalIncome - totalExpense;
+
+      document.getElementById('kpiStudents').innerText = totalStu + ' জন';
+      document.getElementById('kpiStaff').innerText = totalStf + ' জন';
+      document.getElementById('kpiIncome').innerText = '৳ ' + totalIncome.toLocaleString();
+      document.getElementById('kpiExpense').innerText = '৳ ' + totalExpense.toLocaleString();
+      document.getElementById('kpiBalance').innerText = 'নিট স্থিতি: ৳ ' + netBalance.toLocaleString();
+
+      const classes = ['৬ষ্ঠ শ্রেণি', '৭ম শ্রেণি', '৮ম শ্রেণি', '৯ম শ্রেণি (দাখিল)', '১০ম শ্রেণি (দাখিল)', 'আলিম ১ম বর্ষ', 'আলিম ২য় বর্ষ'];
+      const counts = classes.map(c => DB.Students.filter(s => s.Class === c).length);
+
+      const ctx1 = document.getElementById('classChart').getContext('2d');
+      if (classChartInstance) classChartInstance.destroy();
+      classChartInstance = new Chart(ctx1, {
+        type: 'bar',
+        data: {
+          labels: classes,
+          datasets: [{ label: 'ভর্তিকৃত ছাত্র-ছাত্রী সংখ্যা', data: counts, backgroundColor: '#059669', borderRadius: 6 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      const ctx2 = document.getElementById('financeChart').getContext('2d');
+      if (financeChartInstance) financeChartInstance.destroy();
+      financeChartInstance = new Chart(ctx2, {
+        type: 'doughnut',
+        data: {
+          labels: ['মোট আয় (৳)', 'মোট ব্যয় (৳)'],
+          datasets: [{ data: [totalIncome, totalExpense], backgroundColor: ['#0d9488', '#e11d48'] }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+    }
+
+    function refreshAllUI() {
+      renderStudentsTable();
+      renderFeesTable();
+      renderStaffUI();
+      renderResultsTable();
+      renderAccountsTable();
+      updateCharts();
+    }
+
+    // Arabic Watermark, Compact Letterhead & Signature Footer
+    function getArabicWatermarkHTML() {
+      return `
+        <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none; z-index:1; opacity:0.07; transform:rotate(-22deg);">
+          <div style="text-align:center; font-family:'Amiri', serif; color:#065f46; line-height:1.25;">
+            <div style="font-size:42px; font-weight:700;">${MADRASA.arabicName}</div>
+            <div style="font-size:22px; font-weight:700;">مَادَارِيبُور • بَنْغْلَادِيش</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function getLetterheadHTML(docTitle) {
+      const logoSvg = document.getElementById('madrasaLogoTemplate').innerHTML;
+      return `
+        <div style="border-bottom: 2px solid #065f46; padding-bottom: 8px; margin-bottom: 10px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+          <div style="width:54px; height:54px; flex-shrink:0;">${logoSvg}</div>
+          <div style="text-align:center; flex:1;">
+            <h1 style="font-size: 20px; font-weight: 800; color: #065f46; margin: 0; line-height:1.2;">${MADRASA.name}</h1>
+            <div style="font-family:'Amiri', serif; font-size:15px; color:#047857; margin:1px 0;">${MADRASA.arabicName}</div>
+            <p style="font-size: 11px; color: #334155; margin: 1px 0;">${MADRASA.address} | ইমেইল: ${MADRASA.email}</p>
+            <p style="font-size: 11px; color: #475569; margin: 0;">প্রিন্সিপাল: ${MADRASA.principalMobile} | হটলাইন: ${MADRASA.hotline}</p>
+          </div>
+          <div style="width:54px; height:54px; flex-shrink:0; border:1px dashed #94a3b8; border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:9px; color:#64748b; text-align:center;">মাদ্রাসা<br>সিল</div>
+        </div>
+        <div style="text-align:center; margin-bottom:10px;">
+          <span style="display:inline-block; background:#065f46; color:#fff; padding:3px 14px; border-radius:14px; font-size:12.5px; font-weight:700;">${docTitle}</span>
+        </div>
+      `;
+    }
+
+    function getSignatureFooterHTML() {
+      return `
+        <div style="margin-top: 22px; display: flex; justify-content: space-between; font-size: 12px; color: #1e293b;">
+          <div style="text-align: center;">
+            <div style="border-top: 1px solid #475569; width: 150px; padding-top: 3px;">শ্রেণি শিক্ষক / হিসাবরক্ষক</div>
+          </div>
+          <div style="text-align: center;">
+            <div style="border-top: 1px solid #475569; width: 175px; padding-top: 3px; font-weight: bold;">অধ্যক্ষ (Principal)<br><span style="font-size:10px; font-weight:normal;">${MADRASA.name}</span></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openPrintModal(htmlContent) {
+      document.getElementById('printArea').innerHTML = htmlContent;
+      document.getElementById('printModal').classList.remove('hidden');
+    }
+
+    function closePrintModal() {
+      document.getElementById('printModal').classList.add('hidden');
+    }
+
+    function downloadAsPDF() {
+      const element = document.getElementById('printArea');
+      const opt = {
+        margin: 5,
+        filename: 'Char_Gobindopur_Madrasa_Report.pdf',
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2 },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+      html2pdf().set(opt).from(element).save();
+    }
+
+    function printStudentMarksheet(resultId) {
+      const r = DB.Results.find(x => x.ResultID === resultId);
+      if (!r) return;
+      const subjects = JSON.parse(r.SubjectsJSON || '[]');
+      const isPass = r.Status.includes('পাস');
+
+      let subjectRows = subjects.map((s, i) => {
+        const { grade, gp } = getLetterGradeAndPoint(Number(s.mark));
+        return `
+          <tr>
+            <td style="border: 1px solid #cbd5e1; padding: 4px 6px; text-align: center;">${i + 1}</td>
+            <td style="border: 1px solid #cbd5e1; padding: 4px 6px; font-weight: 600;">${s.name}</td>
+            <td style="border: 1px solid #cbd5e1; padding: 4px 6px; text-align: center;">১০০</td>
+            <td style="border: 1px solid #cbd5e1; padding: 4px 6px; text-align: center; font-weight: bold;">${s.mark}</td>
+            <td style="border: 1px solid #cbd5e1; padding: 4px 6px; text-align: center;">${gp.toFixed(2)}</td>
+            <td style="border: 1px solid #cbd5e1; padding: 4px 6px; text-align: center; font-weight: bold; color: ${grade === 'F' ? '#dc2626' : '#065f46'};">${grade}</td>
+          </tr>
+        `;
+      }).join('');
+
+      openPrintModal(`
+        <div style="position:relative; border: 3px double #065f46; padding: 12px 16px; border-radius: 6px; overflow:hidden;">
+          ${getArabicWatermarkHTML()}
+          <div style="position:relative; z-index:2;">
+            ${getLetterheadHTML(`একাডেমিক ট্রান্সক্রিপ্ট / নম্বরপত্র — ${r.ExamName} (${r.Year})`)}
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 12px; background: #f8fafc;">
+              <tr>
+                <td style="border: 1px solid #cbd5e1; padding: 4px 8px;"><b>শিক্ষার্থীর নাম:</b> ${r.StudentName}</td>
+                <td style="border: 1px solid #cbd5e1; padding: 4px 8px;"><b>শ্রেণি:</b> ${r.Class}</td>
+              </tr>
+              <tr>
+                <td style="border: 1px solid #cbd5e1; padding: 4px 8px;"><b>পিতার নাম:</b> ${r.FatherName}</td>
+                <td style="border: 1px solid #cbd5e1; padding: 4px 8px;"><b>রোল নং:</b> ${r.Roll}</td>
+              </tr>
+              <tr>
+                <td style="border: 1px solid #cbd5e1; padding: 4px 8px;"><b>পরীক্ষা ও শিক্ষাবর্ষ:</b> ${r.ExamName} - ${r.Year}</td>
+                <td style="border: 1px solid #cbd5e1; padding: 4px 8px;"><b>রেজাল্ট আইডি:</b> ${r.ResultID}</td>
+              </tr>
+            </table>
+            <table style="width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 10px;">
+              <thead>
+                <tr style="background: #065f46; color: #fff;">
+                  <th style="border: 1px solid #065f46; padding: 5px;">ক্রমিক</th>
+                  <th style="border: 1px solid #065f46; padding: 5px; text-align: left;">বিষয়ের নাম</th>
+                  <th style="border: 1px solid #065f46; padding: 5px;">পূর্ণমান</th>
+                  <th style="border: 1px solid #065f46; padding: 5px;">প্রাপ্ত নম্বর</th>
+                  <th style="border: 1px solid #065f46; padding: 5px;">গ্রেড পয়েন্ট</th>
+                  <th style="border: 1px solid #065f46; padding: 5px;">লেটার গ্রেড</th>
+                </tr>
+              </thead>
+              <tbody>${subjectRows}</tbody>
+            </table>
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; background: #ecfdf5; border: 1px solid #6ee7b7; padding: 8px; border-radius: 6px; text-align: center; font-size: 12px;">
+              <div><span style="color:#475569;">সর্বমোট নম্বর</span><br><b style="font-size:15px; color:#065f46;">${r.TotalMarks}</b></div>
+              <div><span style="color:#475569;">গড় নম্বর</span><br><b style="font-size:15px; color:#065f46;">${r.Average}%</b></div>
+              <div><span style="color:#475569;">অর্জিত GPA ও গ্রেড</span><br><b style="font-size:15px; color:#0f766e;">${r.GPA} (${r.Grade})</b></div>
+              <div><span style="color:#475569;">চূড়ান্ত ফলাফল</span><br><b style="font-size:14px; color:${isPass ? '#059669' : '#dc2626'};">${r.Status}</b></div>
+            </div>
+            ${getSignatureFooterHTML()}
+          </div>
+        </div>
+      `);
+    }
+
+    function printFeeReceipt(recNo) {
+      const f = DB.Fees.find(x => x.ReceiptNo === recNo);
+      if (!f) return;
+      openPrintModal(`
+        <div style="position:relative; border: 2px solid #065f46; padding: 12px 16px; border-radius: 6px; overflow:hidden;">
+          ${getArabicWatermarkHTML()}
+          <div style="position:relative; z-index:2;">
+            ${getLetterheadHTML('ছাত্র-ছাত্রীদের বেতন ও ফি জমার মানি রিসিট (Money Receipt)')}
+            <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:8px;">
+              <span><b>রসিদ নং:</b> ${f.ReceiptNo}</span>
+              <span><b>তারিখ:</b> ${f.Date}</span>
+            </div>
+            <table style="width:100%; border-collapse:collapse; font-size:12px; margin-bottom:10px;">
+              <tr>
+                <td style="border:1px solid #cbd5e1; padding:5px 8px;"><b>শিক্ষার্থীর নাম:</b> ${f.StudentName}</td>
+                <td style="border:1px solid #cbd5e1; padding:5px 8px;"><b>শ্রেণি ও রোল:</b> ${f.Class} (রোল: ${f.Roll})</td>
+              </tr>
+              <tr>
+                <td style="border:1px solid #cbd5e1; padding:5px 8px;"><b>ফি-এর খাত:</b> ${f.FeeType}</td>
+                <td style="border:1px solid #cbd5e1; padding:5px 8px;"><b>মাস / বিবরণ:</b> ${f.Month}</td>
+              </tr>
+            </table>
+            <table style="width:100%; border-collapse:collapse; font-size:12.5px;">
+              <tr style="background:#f1f5f9;">
+                <th style="border:1px solid #cbd5e1; padding:6px 8px; text-align:left;">বিবরণ</th>
+                <th style="border:1px solid #cbd5e1; padding:6px 8px; text-align:right;">টাকা (৳)</th>
+              </tr>
+              <tr>
+                <td style="border:1px solid #cbd5e1; padding:5px 8px;">${f.FeeType} (${f.Month})</td>
+                <td style="border:1px solid #cbd5e1; padding:5px 8px; text-align:right;">৳ ${f.Amount}</td>
+              </tr>
+              <tr>
+                <td style="border:1px solid #cbd5e1; padding:5px 8px;">বিশেষ ছাড় / মওকুফ</td>
+                <td style="border:1px solid #cbd5e1; padding:5px 8px; text-align:right;">- ৳ ${f.Discount}</td>
+              </tr>
+              <tr style="background:#ecfdf5; font-weight:bold;">
+                <td style="border:1px solid #cbd5e1; padding:6px 8px;">সর্বমোট আদায়কৃত টাকা</td>
+                <td style="border:1px solid #cbd5e1; padding:6px 8px; text-align:right; color:#065f46;">৳ ${f.NetPaid}</td>
+              </tr>
+            </table>
+            ${getSignatureFooterHTML()}
+          </div>
+        </div>
+      `);
+    }
+
+    function wrapWithWatermarkAndBorder(innerHtml) {
+      return `
+        <div style="position:relative; border: 2px solid #065f46; padding: 12px 16px; border-radius: 6px; overflow:hidden;">
+          ${getArabicWatermarkHTML()}
+          <div style="position:relative; z-index:2;">${innerHtml}</div>
+        </div>
+      `;
+    }
+
+    function printClassTabulationSheet() {
+      const cls = document.getElementById('filterResultClass').value;
+      const list = DB.Results.filter(r => cls === 'ALL' || r.Class === cls);
+      const rows = list.map(r => `
+        <tr>
+          <td style="border:1px solid #cbd5e1; padding:5px;">${r.Class}</td>
+          <td style="border:1px solid #cbd5e1; padding:5px; text-align:center;">${r.Roll}</td>
+          <td style="border:1px solid #cbd5e1; padding:5px; font-weight:bold;">${r.StudentName}</td>
+          <td style="border:1px solid #cbd5e1; padding:5px; text-align:center;">${r.TotalMarks}</td>
+          <td style="border:1px solid #cbd5e1; padding:5px; text-align:center;">${r.Average}%</td>
+          <td style="border:1px solid #cbd5e1; padding:5px; text-align:center; font-weight:bold;">${r.GPA} (${r.Grade})</td>
+          <td style="border:1px solid #cbd5e1; padding:5px; text-align:center;">${r.Status}</td>
+        </tr>
+      `).join('');
+
+      openPrintModal(wrapWithWatermarkAndBorder(`
+        ${getLetterheadHTML(`ক্লাস ভিত্তিক পরীক্ষার ট্যাবুলেশন রেজাল্ট শিট (${cls === 'ALL' ? 'সকল শ্রেণি' : cls})`)}
+        <table style="width:100%; border-collapse:collapse; font-size:11.5px;">
+          <thead>
+            <tr style="background:#065f46; color:#fff;">
+              <th style="border:1px solid #065f46; padding:6px;">শ্রেণি</th>
+              <th style="border:1px solid #065f46; padding:6px;">রোল</th>
+              <th style="border:1px solid #065f46; padding:6px;">শিক্ষার্থীর নাম</th>
+              <th style="border:1px solid #065f46; padding:6px;">মোট নম্বর</th>
+              <th style="border:1px solid #065f46; padding:6px;">গড়</th>
+              <th style="border:1px solid #065f46; padding:6px;">GPA ও গ্রেড</th>
+              <th style="border:1px solid #065f46; padding:6px;">ফলাফল</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+        ${getSignatureFooterHTML()}
+      `));
+    }
+
+    function printStudentList() {
+      const rows = DB.Students.map((s, i) => `
+        <tr>
+          <td style="border:1px solid #cbd5e1; padding:5px;">${i + 1}</td>
+          <td style="border:1px solid #cbd5e1; padding:5px;">${s.Class}</td>
+          <td style="border:1px solid #cbd5e1; padding:5px; text-align:center;">${s.Roll}</td>
+          <td style="border:1px solid #cbd5e1; padding:5px; font-weight:bold;">${s.Name}</td>
+          <td style="border:1px solid #cbd5e1; padding:5px;">${s.DateOfBirth || '-'}</td>
+          <td style="border:1px solid #cbd5e1; padding:5px;">${s.FatherName}</td>
+          <td style="border:1px solid #cbd5e1; padding:5px;">${s.Mobile}</td>
+        </tr>
+      `).join('');
+      openPrintModal(wrapWithWatermarkAndBorder(`
+        ${getLetterheadHTML('ভর্তিকৃত ছাত্র-ছাত্রীদের পূর্ণাঙ্গ তালিকা')}
+        <table style="width:100%; border-collapse:collapse; font-size:11.5px;">
+          <thead><tr style="background:#065f46; color:#fff;"><th style="padding:5px;">ক্রমিক</th><th style="padding:5px;">শ্রেণি</th><th style="padding:5px;">রোল</th><th style="padding:5px;">নাম</th><th style="padding:5px;">জন্মতারিখ</th><th style="padding:5px;">পিতার নাম</th><th style="padding:5px;">মোবাইল</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        ${getSignatureFooterHTML()}
+      `));
+    }
+
+    function printAccountReport() {
+      let incTotal = 0, expTotal = 0;
+      const rows = DB.Accounts.map(a => {
+        if (a.Type === 'আয়') incTotal += Number(a.Amount); else expTotal += Number(a.Amount);
+        return `<tr><td style="border:1px solid #cbd5e1; padding:5px;">${a.Date}</td><td style="border:1px solid #cbd5e1; padding:5px;">${a.Type}</td><td style="border:1px solid #cbd5e1; padding:5px;">${a.Category} - ${a.Description}</td><td style="border:1px solid #cbd5e1; padding:5px; text-align:right;">৳ ${a.Amount}</td></tr>`;
+      }).join('');
+      openPrintModal(wrapWithWatermarkAndBorder(`
+        ${getLetterheadHTML('প্রতিষ্ঠানের আয় ও ব্যয়ের পূর্ণাঙ্গ হিসাব বিবরণী')}
+        <table style="width:100%; border-collapse:collapse; font-size:11.5px; margin-bottom:10px;">
+          <thead><tr style="background:#065f46; color:#fff;"><th style="padding:5px;">তারিখ</th><th style="padding:5px;">ধরন</th><th style="padding:5px;">খাত ও বিবরণ</th><th style="padding:5px; text-align:right;">পরিমাণ (৳)</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <div style="text-align:right; font-size:13px; font-weight:bold;">
+          মোট আয়: ৳ ${incTotal} | মোট ব্যয়: ৳ ${expTotal} | নিট স্থিতি: ৳ ${incTotal - expTotal}
+        </div>
+        ${getSignatureFooterHTML()}
+      `));
+    }
+
+    function printFeeReport() {
+      let sum = 0;
+      const rows = DB.Fees.map(f => { sum += Number(f.NetPaid); return `<tr><td style="border:1px solid #cbd5e1; padding:5px;">${f.ReceiptNo}</td><td style="border:1px solid #cbd5e1; padding:5px;">${f.Date}</td><td style="border:1px solid #cbd5e1; padding:5px;">${f.StudentName} (${f.Class})</td><td style="border:1px solid #cbd5e1; padding:5px;">${f.FeeType}</td><td style="border:1px solid #cbd5e1; padding:5px; text-align:right;">৳ ${f.NetPaid}</td></tr>`; }).join('');
+      openPrintModal(wrapWithWatermarkAndBorder(`${getLetterheadHTML('ছাত্র-ছাত্রীদের ফি আদায় রিপোর্ট')}<table style="width:100%; border-collapse:collapse; font-size:11.5px;"><thead><tr style="background:#065f46; color:#fff;"><th style="padding:5px;">রসিদ</th><th style="padding:5px;">তারিখ</th><th style="padding:5px;">শিক্ষার্থী</th><th style="padding:5px;">খাত</th><th style="padding:5px; text-align:right;">জমা (৳)</th></tr></thead><tbody>${rows}</tbody></table><p style="text-align:right; font-weight:bold; margin-top:8px;">সর্বমোট আদায়: ৳ ${sum}</p>${getSignatureFooterHTML()}`));
+    }
+
+    function printStaffList() {
+      const rows = DB.Staff.map(s => `<tr><td style="border:1px solid #cbd5e1; padding:5px;">${s.StaffID}</td><td style="border:1px solid #cbd5e1; padding:5px;">${s.Name}</td><td style="border:1px solid #cbd5e1; padding:5px;">${s.Designation}</td><td style="border:1px solid #cbd5e1; padding:5px;">${s.Mobile}</td><td style="border:1px solid #cbd5e1; padding:5px; text-align:right;">৳ ${s.BasicSalary}</td></tr>`).join('');
+      openPrintModal(wrapWithWatermarkAndBorder(`${getLetterheadHTML('কর্মরত শিক্ষক ও স্টাফ তালিকা')}<table style="width:100%; border-collapse:collapse; font-size:11.5px;"><thead><tr style="background:#065f46; color:#fff;"><th style="padding:5px;">আইডি</th><th style="padding:5px;">নাম</th><th style="padding:5px;">পদবি</th><th style="padding:5px;">মোবাইল</th><th style="padding:5px; text-align:right;">মূল বেতন</th></tr></thead><tbody>${rows}</tbody></table>${getSignatureFooterHTML()}`));
+    }
+
+    function printClassRoutine() {
+      const rows = DB.Staff_Classes.map(c => `<tr><td style="border:1px solid #cbd5e1; padding:5px;">${c.Class}</td><td style="border:1px solid #cbd5e1; padding:5px;">${c.Subject}</td><td style="border:1px solid #cbd5e1; padding:5px;">${c.StaffName}</td><td style="border:1px solid #cbd5e1; padding:5px;">${c.DayTime}</td></tr>`).join('');
+      openPrintModal(wrapWithWatermarkAndBorder(`${getLetterheadHTML('ক্লাস ও বিষয়ভিত্তিক শিক্ষক রুটিন')}<table style="width:100%; border-collapse:collapse; font-size:11.5px;"><thead><tr style="background:#065f46; color:#fff;"><th style="padding:5px;">শ্রেণি</th><th style="padding:5px;">বিষয়</th><th style="padding:5px;">শিক্ষক</th><th style="padding:5px;">সময়সূচি</th></tr></thead><tbody>${rows}</tbody></table>${getSignatureFooterHTML()}`));
+    }
+
+    function printPayrollReport() {
+      const rows = DB.Staff_Payroll.map(p => `<tr><td style="border:1px solid #cbd5e1; padding:5px;">${p.Month}</td><td style="border:1px solid #cbd5e1; padding:5px;">${p.StaffName}</td><td style="border:1px solid #cbd5e1; padding:5px; text-align:right;">৳ ${p.Basic}</td><td style="border:1px solid #cbd5e1; padding:5px; text-align:right;">৳ ${p.Allowance}</td><td style="border:1px solid #cbd5e1; padding:5px; text-align:right;">৳ ${p.Deduction}</td><td style="border:1px solid #cbd5e1; padding:5px; text-align:right; font-weight:bold;">৳ ${p.NetPay}</td></tr>`).join('');
+      openPrintModal(wrapWithWatermarkAndBorder(`${getLetterheadHTML('স্টাফ বেতন পরিশোধ শিট')}<table style="width:100%; border-collapse:collapse; font-size:11.5px;"><thead><tr style="background:#065f46; color:#fff;"><th style="padding:5px;">মাস</th><th style="padding:5px;">নাম</th><th style="padding:5px;">মূল বেতন</th><th style="padding:5px;">ভাতা</th><th style="padding:5px;">কর্তন</th><th style="padding:5px;">নিট বেতন</th></tr></thead><tbody>${rows}</tbody></table>${getSignatureFooterHTML()}`));
+    }
+
+    function printPaySlip(payId) {
+      const p = DB.Staff_Payroll.find(x => x.PayID === payId);
+      if (!p) return;
+      openPrintModal(wrapWithWatermarkAndBorder(`${getLetterheadHTML(`বেতন পে-স্লিপ (${p.Month})`)}<table style="width:100%; border-collapse:collapse; font-size:13px;"><tr><td style="border:1px solid #cbd5e1; padding:6px;"><b>শিক্ষক/স্টাফ:</b> ${p.StaffName}</td><td style="border:1px solid #cbd5e1; padding:6px;"><b>তারিখ:</b> ${p.Date}</td></tr><tr><td style="border:1px solid #cbd5e1; padding:6px;">মূল বেতন: ৳ ${p.Basic}</td><td style="border:1px solid #cbd5e1; padding:6px;">ভাতা/বোনাস: ৳ ${p.Allowance}</td></tr><tr><td style="border:1px solid #cbd5e1; padding:6px;">কর্তন: ৳ ${p.Deduction}</td><td style="border:1px solid #cbd5e1; padding:6px; font-weight:bold; color:#065f46;">নিট প্রদেয়: ৳ ${p.NetPay}</td></tr></table>${getSignatureFooterHTML()}`));
+    }
+
+    function printDashboardReport() {
+      openPrintModal(wrapWithWatermarkAndBorder(`
+        ${getLetterheadHTML('প্রতিষ্ঠানের সার্বিক নির্বাহী ড্যাশবোর্ড রিপোর্ট')}
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; font-size:13.5px;">
+          <div style="border:1px solid #cbd5e1; padding:10px;"><b>মোট ছাত্র-ছাত্রী:</b> ${document.getElementById('kpiStudents').innerText}</div>
+          <div style="border:1px solid #cbd5e1; padding:10px;"><b>মোট শিক্ষক ও স্টাফ:</b> ${document.getElementById('kpiStaff').innerText}</div>
+          <div style="border:1px solid #cbd5e1; padding:10px;"><b>সর্বমোট আয়:</b> ${document.getElementById('kpiIncome').innerText}</div>
+          <div style="border:1px solid #cbd5e1; padding:10px;"><b>সর্বমোট ব্যয়:</b> ${document.getElementById('kpiExpense').innerText}</div>
+        </div>
+        <p style="margin-top:10px; font-size:14.5px; font-weight:bold; color:#065f46;">${document.getElementById('kpiBalance').innerText}</p>
+        ${getSignatureFooterHTML()}
+      `));
+    }
+  </script>
+</body>
+</html>
